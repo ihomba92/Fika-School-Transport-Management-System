@@ -1,0 +1,89 @@
+"""Settings, read from the environment (.env in development).
+
+`FIKA_ENV` picks one of the classes below. Secrets never live in this file.
+"""
+
+import os
+from datetime import timedelta
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def _flag(name, default):
+    value = os.environ.get(name)
+    return default if value is None else value.lower() in {"1", "true", "yes"}
+
+
+class Config:
+    SECRET_KEY = os.environ.get("SECRET_KEY")
+    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
+
+    # Access tokens (api/decisions/0001-sign-in-tokens.md): JWTs in the
+    # Authorization header, 15 minutes. Refresh tokens are not JWTs: they are
+    # random strings in an HttpOnly cookie, stored hashed (app/auth/sessions.py).
+    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
+    JWT_TOKEN_LOCATION = ["headers"]
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)
+    REFRESH_TOKEN_LIFETIME = timedelta(days=30)
+    # A rotated refresh token still works this long (two tabs opening at once).
+    REFRESH_TOKEN_GRACE = timedelta(seconds=30)
+    REFRESH_COOKIE_NAME = "fika_refresh"
+    REFRESH_COOKIE_PATH = "/api/v1/auth"
+    REFRESH_COOKIE_SECURE = True
+
+    EMAIL_VERIFY_LIFETIME = timedelta(hours=24)
+    PASSWORD_RESET_LIFETIME = timedelta(hours=1)
+    GOOGLE_SIGNUP_LIFETIME = timedelta(minutes=30)
+
+    FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
+    # Where browsers reach the API, for links in emails. In development Vite
+    # passes /api on to Flask, so it is the front end's address + /api/v1.
+    PUBLIC_API_URL = os.environ.get("PUBLIC_API_URL") or f"{FRONTEND_URL}/api/v1"
+    GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID") or None
+
+    # The version of the Terms and Privacy notice people agree to when they
+    # sign up (LEGAL_UPDATED in the front end's src/config/legal.js).
+    LEGAL_VERSION = "2026-11-27"
+
+    # Too many sign-in attempts from one place get 429 (app/extensions.py).
+    RATELIMIT_ENABLED = _flag("RATELIMIT_ENABLED", True)
+    RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
+    RATELIMIT_HEADERS_ENABLED = True
+
+    # Where emails go: "console" prints them in the terminal (development);
+    # "memory" keeps them for tests. A real provider (Brevo) comes later.
+    MAIL_BACKEND = "console"
+
+
+class DevelopmentConfig(Config):
+    # http://localhost has no HTTPS, so the cookie can't be Secure there.
+    REFRESH_COOKIE_SECURE = False
+    # The end-to-end tests log in dozens of times a minute.
+    RATELIMIT_ENABLED = _flag("RATELIMIT_ENABLED", False)
+
+
+class TestingConfig(Config):
+    TESTING = True
+    SECRET_KEY = "test-secret"
+    JWT_SECRET_KEY = "test-jwt-secret-that-is-long-enough-for-hs256"
+    SQLALCHEMY_DATABASE_URI = os.environ.get(
+        "TEST_DATABASE_URL", "postgresql+psycopg://fika:fika@localhost:5432/fika_test"
+    )
+    REFRESH_COOKIE_SECURE = False
+    # On, so the limits are tested; the counts start again for each test.
+    RATELIMIT_ENABLED = True
+    MAIL_BACKEND = "memory"
+
+
+class ProductionConfig(Config):
+    pass
+
+
+CONFIGS = {
+    "development": DevelopmentConfig,
+    "testing": TestingConfig,
+    "production": ProductionConfig,
+}
