@@ -161,6 +161,8 @@ tags:
     description: Monthly reports (`reports-service.js`). Role `admin`.
   - name: M-Pesa
     description: Called by Safaricom, not by the front end.
+  - name: Photos
+    description: Children's and drivers' photos, behind signed URLs. Opened by the browser, not called by a service.
 
 paths:
   # ── Auth ──────────────────────────────────────────────────────────────
@@ -511,6 +513,42 @@ paths:
                   status: { type: string, const: ok }
         '500':
           description: '`SERVER_ERROR`: the database isn''t answering.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /photos/{key}:
+    get:
+      tags: [Photos]
+      operationId: getPhoto
+      summary: A child's or driver's photo, through a signed URL
+      description: |
+        Photos are never public. Wherever an answer has a `photoUrl`, the API
+        signs it: `…/photos/children/<id>.webp?expires=…&signature=…`. The
+        URL stays the same for 6 hours (so browsers can cache it while the
+        app polls) and works for 6 to 12 hours. An `<img src>` can use it
+        as it is: no `Authorization` header needed.
+
+        Every uploaded photo is checked and cleaned with Pillow first: a
+        real JPEG, PNG or WebP under 5 MB (`fields.photo`: "Add a recent
+        photo", "Use a JPEG, PNG or WebP photo", "Use a photo under 5 MB",
+        "Use a smaller photo"), turned upright, stripped of EXIF data (a
+        phone photo's GPS position), shrunk to at most 640 × 640 and saved
+        as WebP. Requests over 6 MB get `413 TOO_LARGE` before they are read.
+      security: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: { type: string, pattern: '^(children|drivers)/[0-9a-f]{32}\.webp$' }
+        - { name: expires, in: query, required: true, schema: { type: integer } }
+        - { name: signature, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The photo. `Cache-Control` is private, 1 hour.
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        '404':
+          description: '`NOT_FOUND`: no such photo, or the URL is wrong or expired (the same answer, so nobody can tell which).'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
   # ── Parent ────────────────────────────────────────────────────────────

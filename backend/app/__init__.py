@@ -1,12 +1,14 @@
 """The Fika API: a Flask app that answers api/openapi.yaml."""
 
 import os
+from pathlib import Path
 
-from flask import Flask
+from flask import Flask, abort, request
 
 from app.config import CONFIGS
 from app.errors import register_error_handlers
 from app.extensions import cors, db, jwt, limiter, migrate
+from app.logs import configure_logging
 
 
 def create_app(env=None):
@@ -16,6 +18,17 @@ def create_app(env=None):
     _check_settings(app)
     # JSON keys in the order the code writes them, as in the contract.
     app.json.sort_keys = False
+    app.config["UPLOAD_FOLDER"] = app.config["UPLOAD_FOLDER"] or str(
+        Path(app.instance_path) / "uploads"
+    )
+    configure_logging(app)
+
+    @app.before_request
+    def refuse_huge_bodies():
+        # Before anything reads the body, whatever kind of body it is.
+        limit = app.config["MAX_CONTENT_LENGTH"]
+        if request.content_length and request.content_length > limit:
+            abort(413)
 
     db.init_app(app)
     migrate.init_app(app, db)
@@ -32,8 +45,10 @@ def create_app(env=None):
 
     from app import models, security  # noqa: F401  (tables and JWT callbacks)
     from app.auth import bp as auth_bp
+    from app.files import bp as files_bp
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(files_bp)
     register_error_handlers(app)
 
     from app.cli import register_commands

@@ -11,6 +11,8 @@ from flask import jsonify
 from marshmallow import ValidationError
 from werkzeug.exceptions import HTTPException
 
+from app.logs import log
+
 
 class ApiError(Exception):
     def __init__(self, status, code, message, fields=None):
@@ -44,6 +46,7 @@ HTTP_CODES = {
     400: ("BAD_REQUEST", "The request could not be read."),
     404: ("NOT_FOUND", "We could not find that."),
     405: ("METHOD_NOT_ALLOWED", "That action isn't possible here."),
+    413: ("TOO_LARGE", "Use a photo under 5 MB"),
     429: ("RATE_LIMITED", "Too many tries. Wait a minute and try again."),
 }
 
@@ -66,5 +69,7 @@ def register_error_handlers(app):
 
     @app.errorhandler(Exception)
     def unexpected_error(error):
-        app.logger.exception(error)
+        # The traceback goes to the log with this request's request_id; the
+        # person only sees a short message.
+        log.exception("unhandled_error", error=type(error).__name__)
         return error_response(500, "SERVER_ERROR", "Something went wrong. Try again.")

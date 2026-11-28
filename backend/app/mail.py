@@ -5,9 +5,12 @@ so you can open verification and reset links without a mail account. Tests
 keep them in `outbox`. Production will send through Brevo (a later module).
 """
 
+import re
 from dataclasses import dataclass
 
 from flask import current_app
+
+from app.logs import log
 
 
 @dataclass
@@ -26,7 +29,8 @@ def send_email(to, subject, text):
     if backend == "memory":
         outbox.append(email)
     elif backend == "console":
-        line = "─" * 60
-        current_app.logger.warning(f"\n{line}\nEmail to {to}: {subject}\n\n{text}\n{line}")
+        # Development only: shows the email's links so you can open them.
+        links = re.findall(r"https?://\S+", text)
+        log.warning("email.not_sent_printed_instead", to=to, subject=subject, links=links)
     else:
         raise RuntimeError(f"Unknown MAIL_BACKEND {backend!r}")
