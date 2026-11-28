@@ -134,10 +134,7 @@ info:
 
     1. **Google sign-in** sends a placeholder `credential`; it must send the
        ID token from Google Identity Services.
-    2. **Email verification** links point at the API
-       (`GET /auth/verify-email?token=…`), which redirects to `/login`
-       or to `/link-expired`.
-    3. **Student lists**: the mock still sends whole routes as
+    2. **Student lists**: the mock still sends whole routes as
        `morningRoute` / `eveningRoute`; the API sends `{ id, name }` only
        (no screen uses their stops).
 servers:
@@ -252,13 +249,25 @@ paths:
       summary: Open the link from the verification email
       description: |
         Opened by the parent's browser, not called by the front end.
-        Redirects to `/login?verified=1`, or to `/link-expired` when the
-        token is wrong, used or older than 24 hours.
+        Confirms the address and signs the person in: it sets the refresh
+        cookie and redirects to their home page with `?welcome=1`
+        (`/parent?welcome=1`), where the app restores the session from the
+        cookie and greets them. No second log in. A wrong, used or expired
+        link (older than 24 hours) redirects to `/link-expired`, with no
+        cookie.
       security: []
       parameters:
         - { name: token, in: query, required: true, schema: { type: string } }
       responses:
-        '302': { description: Redirect to the front end. }
+        '302':
+          description: Redirect to the front end.
+          headers:
+            Location:
+              description: '`<FRONTEND_URL>/parent?welcome=1`, or `<FRONTEND_URL>/link-expired`.'
+              schema: { type: string }
+            Set-Cookie:
+              description: The refresh cookie, only when the link worked.
+              schema: { type: string }
 
   /auth/resend-verification:
     post:
@@ -396,7 +405,7 @@ paths:
       responses:
         '204': { description: Password changed; the page goes to log in. }
         '400':
-          description: '`LINK_EXPIRED`: the front end opens `/link-expired`.'
+          description: '`LINK_EXPIRED`: "This link has expired. Ask for a new one." The front end opens `/link-expired`.'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         '422': { $ref: '#/components/responses/Validation' }
 
@@ -482,6 +491,27 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /health:
+    get:
+      tags: [Auth]
+      operationId: getHealth
+      summary: Is the API up?
+      description: For hosting checks. Also checks the database answers.
+      security: []
+      responses:
+        '200':
+          description: Up.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+        '500':
+          description: '`SERVER_ERROR`: the database isn''t answering.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
   # ── Parent ────────────────────────────────────────────────────────────
   /parent/family:

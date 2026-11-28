@@ -19,6 +19,7 @@ import {
 } from '@/lib/validation/auth-schemas'
 import { signUp } from '@/services/auth-service'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 export function SignUpPage() {
   const { t } = useTranslation()
@@ -30,11 +31,30 @@ export function SignUpPage() {
     control,
     handleSubmit,
     setError,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(signUpSchema),
     defaultValues: { consent: false },
   })
+
+  // Google can't start until the Terms and Privacy box is ticked: the person
+  // agrees here, in Fika, before Google creates their account.
+  function startGoogle() {
+    if (!getValues('consent')) {
+      toast.warning(
+        t('First tick the box to agree to the terms and privacy notice'),
+        { description: t('Then continue with Google.') },
+      )
+      setError(
+        'consent',
+        { message: 'Please agree to the terms and privacy notice to continue' },
+        { shouldFocus: true },
+      )
+      return
+    }
+    google.start({ consent: true })
+  }
 
   async function onSubmit(values) {
     setFormError(null)
@@ -68,7 +88,7 @@ export function SignUpPage() {
       )}
 
       <div className="flex flex-col gap-2">
-        <GoogleButton onClick={google.start} isBusy={google.isBusy}>
+        <GoogleButton onClick={startGoogle} isBusy={google.isBusy}>
           {t('Sign up with Google')}
         </GoogleButton>
         <p className="text-center text-xs text-muted-foreground">

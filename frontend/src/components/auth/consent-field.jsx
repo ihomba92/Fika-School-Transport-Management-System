@@ -15,6 +15,7 @@ export function ConsentField({ control, error }) {
           render={({ field }) => (
             <Checkbox
               id="consent"
+              ref={field.ref}
               checked={field.value}
               onCheckedChange={(checked) => field.onChange(checked === true)}
               aria-invalid={Boolean(error)}
