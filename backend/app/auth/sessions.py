@@ -14,6 +14,7 @@ from flask_jwt_extended import create_access_token
 from app.clock import now
 from app.errors import ApiError
 from app.extensions import db
+from app.logs import log
 from app.models import RefreshToken
 
 
@@ -64,6 +65,10 @@ def renew_session(raw):
 
     if token.rotated_at is not None:
         if moment - token.rotated_at > current_app.config["REFRESH_TOKEN_GRACE"]:
+            # Worth an alert in production: someone may have copied a cookie.
+            log.warning(
+                "session.reuse_detected", user_id=str(token.user_id), family=str(token.family_id)
+            )
             revoke_family(token.family_id)
             db.session.commit()
             raise _ended()

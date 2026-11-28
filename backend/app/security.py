@@ -16,6 +16,7 @@ from flask_jwt_extended import current_user, verify_jwt_in_request
 
 from app.errors import ApiError, error_response
 from app.extensions import db, jwt
+from app.logs import identify
 from app.models import User
 
 
@@ -61,6 +62,7 @@ def role_required(*roles):
         @wraps(view)
         def wrapper(*args, **kwargs):
             verify_jwt_in_request()
+            identify(current_user)
             if roles and current_user.role not in roles:
                 raise ApiError(403, "WRONG_ROLE", "This page is for another kind of account.")
             return view(*args, **kwargs)

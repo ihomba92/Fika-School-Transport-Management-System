@@ -6,7 +6,8 @@ in [`../api/openapi.yaml`](../api/openapi.yaml), which the React front end in
 
 **Built so far (module 1): accounts and signing in.** All 13 Auth endpoints:
 log in, the refresh cookie, log out, sign up, email confirmation, Google
-sign-in, password reset, and the signed-in account (`/me`). The checklist
+sign-in, password reset, and the signed-in account (`/me`). Also ready for
+the next modules: photo uploads (Pillow, signed URLs) and structured logs. The checklist
 of what's left is in [`../api/README.md`](../api/README.md).
 
 ---
@@ -27,6 +28,8 @@ of what's left is in [`../api/README.md`](../api/README.md).
 | Flask-Limiter | Slows down repeated sign-in attempts (429) |
 | Flask-Cors | Only Fika's own address may call the API from a browser |
 | google-auth | Checking Google's ID tokens |
+| [Pillow](https://python-pillow.org) | Checking and cleaning uploaded photos (`app/photos.py`) |
+| [structlog](https://www.structlog.org) | Structured logs: readable in development, JSON in production (`app/logs.py`) |
 | pytest + jsonschema | Tests, and checking answers against the contract |
 | [Ruff](https://docs.astral.sh/ruff/) | Lint and formatting |
 | gunicorn | Serving the API in production |
@@ -145,6 +148,10 @@ backend/
 │   ├── validation.py       Kenyan phone numbers, emails, passwords, names
 │   ├── mail.py             Emails (terminal in development; Brevo later)
 │   ├── clock.py            now(), in UTC
+│   ├── logs.py             Structured logs: request id, timing, user id
+│   ├── photos.py           Checking, cleaning and signing photos (Pillow)
+│   ├── storage.py          Where uploaded files are kept (a folder for now)
+│   ├── files/              GET /photos/<key>: photos behind signed URLs
 │   ├── cli.py              flask seed
 │   ├── models/             Tables: users, refresh_tokens, email_tokens
 │   └── auth/               The Auth endpoints
@@ -188,6 +195,28 @@ they must match the contract word for word.
   log in.
 - The answers never reveal which emails have accounts (log in, resend,
   forgot password).
+
+**Photos** (`app/photos.py`). Children's and drivers' photos go through
+Pillow before they are stored: they must really be a JPEG, PNG or WebP
+under 5 MB (the front end's messages); they are turned upright, stripped
+of EXIF data (a phone photo can carry the GPS position of a child's home),
+shrunk to 640 × 640 and saved as WebP, a few dozen KB. They are never
+public: answers carry signed URLs (`photo_url(key)`) that work for 6 to 12
+hours and stay the same within 6 hours, so browsers can cache them. The
+Fleet module (driver photos) and the Parent module (children's photos) use
+`save_photo(request.files["photo"], "drivers")` and `photo_url(key)`.
+Requests over 6 MB are refused with `413` before they are read.
+
+**Logs** (`app/logs.py`, structlog). Each line is named fields:
+`event`, `level`, `timestamp`, and for requests `method`, `path`,
+`status`, `duration_ms`, `request_id`, and once signed in `user_id` and
+`role`. Development prints them readably (`LOG_FORMAT=console`);
+production writes one JSON object per line (`LOG_FORMAT=json`). Every
+response carries its `X-Request-ID`, so one failed request can be traced
+through all its lines. Log events with `log.info("trip.started",
+trip_id=...)`; never log passwords, tokens, cookies, bodies, query strings,
+emails or phone numbers (a test checks). Worth an alert in production:
+`session.reuse_detected` (a copied refresh cookie) and any `level=error`.
 
 **Who may call what.** Every endpoint except the public sign-in ones uses
 `@role_required(Role.PARENT)` (or `DRIVER`, `ADMIN`, or no role for any

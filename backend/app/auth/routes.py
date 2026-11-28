@@ -27,6 +27,7 @@ from app.auth.sessions import (
 from app.clock import now
 from app.errors import ApiError
 from app.extensions import db, email_and_address, limiter
+from app.logs import identify, log
 from app.models import Role, User
 from app.models.tokens import EmailPurpose
 from app.security import client_header_required, role_required
@@ -46,6 +47,8 @@ def find_user(email):
 
 def signed_in(user, status=200):
     """The LoginResponse, with a new refresh cookie."""
+    identify(user)
+    log.info("login.succeeded")
     response = jsonify({"user": user.to_json(), "accessToken": access_token_for(user)})
     response.status_code = status
     set_refresh_cookie(response, start_session(user))
@@ -72,8 +75,11 @@ def log_in():
     # One message for a wrong email and a wrong password: nobody can find out
     # which emails have accounts.
     if user is None or not user.is_active or not user.check_password(values["password"]):
+        # No email in the log: it is personal, and the request_id is enough.
+        log.info("login.failed", reason="unknown_email" if user is None else "wrong_password")
         raise ApiError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.")
     if not user.is_verified:
+        log.info("login.failed", reason="email_not_verified", user_id=str(user.id))
         raise ApiError(
             403,
             "EMAIL_NOT_VERIFIED",
@@ -129,6 +135,7 @@ def sign_up():
     db.session.flush()
     send_verification_email(user)
     db.session.commit()
+    log.info("signup.created", user_id=str(user.id))
     return jsonify({"email": user.email}), 201
 
 
@@ -244,6 +251,7 @@ def reset_password():
     user.email_verified_at = user.email_verified_at or now()
     end_all_sessions(user)
     db.session.commit()
+    log.info("password.reset", user_id=str(user.id))
     return "", 204
 
 

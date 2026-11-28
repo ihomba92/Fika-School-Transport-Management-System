@@ -53,12 +53,22 @@ class Config:
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True
 
+    # Uploaded photos: a folder for now (app/storage.py). Requests larger than
+    # this are refused before Flask reads them (a photo may be 5 MB).
+    UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or None
+    MAX_CONTENT_LENGTH = 6 * 1024 * 1024
+
+    # Logs (app/logs.py): "json" in production, "console" while developing.
+    LOG_FORMAT = os.environ.get("LOG_FORMAT", "json")
+    LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
+
     # Where emails go: "console" prints them in the terminal (development);
     # "memory" keeps them for tests. A real provider (Brevo) comes later.
     MAIL_BACKEND = "console"
 
 
 class DevelopmentConfig(Config):
+    LOG_FORMAT = os.environ.get("LOG_FORMAT", "console")
     # http://localhost has no HTTPS, so the cookie can't be Secure there.
     REFRESH_COOKIE_SECURE = False
     # The end-to-end tests log in dozens of times a minute.
@@ -67,6 +77,8 @@ class DevelopmentConfig(Config):
 
 class TestingConfig(Config):
     TESTING = True
+    LOG_FORMAT = "console"
+    LOG_LEVEL = "WARNING"
     SECRET_KEY = "test-secret"
     JWT_SECRET_KEY = "test-jwt-secret-that-is-long-enough-for-hs256"
     SQLALCHEMY_DATABASE_URI = os.environ.get(
