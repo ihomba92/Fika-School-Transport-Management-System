@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useNavigate, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
 import { Sidebar } from './sidebar'
 import { Topbar } from './topbar'
 import { NAVIGATION } from '@/config/navigation'
@@ -21,6 +22,20 @@ export function AppLayout({ role }) {
   useEffect(() => {
     i18n.changeLanguage(role === 'admin' ? 'en' : savedLanguage())
   }, [role, i18n])
+
+  // Opening the link in the confirmation email signs the person in and brings
+  // them here with ?welcome=1 (GET /auth/verify-email): greet them once.
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const isWelcome = params.get('welcome') === '1'
+  useEffect(() => {
+    if (!isWelcome) return
+    // One id: the effect can run again before the address loses ?welcome.
+    toast.success(t('Your email is confirmed. Welcome to Fika!'), {
+      id: 'welcome',
+    })
+    navigate(homePath, { replace: true })
+  }, [isWelcome, homePath, navigate, t])
 
   return (
     <div className="flex min-h-screen">

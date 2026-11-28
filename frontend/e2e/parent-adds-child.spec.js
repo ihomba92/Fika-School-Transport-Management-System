@@ -18,6 +18,24 @@ test('a new parent signs up and is asked to confirm their email', async ({
   await expect(page.getByText('akinyi.odhiambo@example.com')).toBeVisible()
 })
 
+test('Google sign-up waits for the Terms and Privacy box', async ({ page }) => {
+  await page.goto('/signup')
+  await page.getByRole('button', { name: 'Sign up with Google' }).click()
+  await expect(
+    toast(page, 'First tick the box to agree to the terms and privacy notice'),
+  ).toBeVisible()
+  await expect(page.locator('#consent-error')).toBeVisible()
+
+  await page.locator('#consent').check()
+  await page.getByRole('button', { name: 'Sign up with Google' }).click()
+  await expect(page).toHaveURL(/\/complete-profile$/)
+  // Already agreed on the sign up page: not asked again.
+  await expect(page.locator('#consent')).toHaveCount(0)
+  await page.getByLabel('Phone number').fill('712345678')
+  await page.getByRole('button', { name: 'Finish and continue' }).click()
+  await expect(page).toHaveURL(/\/parent$/)
+})
+
 test('signing up with an email that has an account is refused', async ({
   page,
 }) => {

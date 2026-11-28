@@ -20,6 +20,9 @@ export function CompleteProfilePage() {
   const { t } = useTranslation()
   const finishSignIn = useFinishSignIn()
   const { state } = useLocation()
+  // Ticked on the sign up page before Google started; signing up from the
+  // log in page (or after a reload) asks here.
+  const consentGiven = state?.consent === true
   const {
     register,
     control,
@@ -27,7 +30,7 @@ export function CompleteProfilePage() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(completeProfileSchema),
-    defaultValues: { fullName: state?.name ?? '', consent: false },
+    defaultValues: { fullName: state?.name ?? '', consent: consentGiven },
   })
 
   async function onSubmit(values) {
@@ -81,7 +84,9 @@ export function CompleteProfilePage() {
         {(field) => <PhoneInput {...field} {...register('phone')} />}
       </FormField>
 
-      <ConsentField control={control} error={errors.consent?.message} />
+      {!consentGiven && (
+        <ConsentField control={control} error={errors.consent?.message} />
+      )}
 
       <SubmitButton isSubmitting={isSubmitting} busyLabel={t('Saving…')}>
         {t('Finish and continue')}
