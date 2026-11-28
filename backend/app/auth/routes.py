@@ -62,7 +62,8 @@ def consented(user):
 
 
 @bp.post("/auth/login")
-@limiter.limit("10 per minute", key_func=email_and_address)
+# Log in and sign up: 5 tries a minute, then 429 RATE_LIMITED.
+@limiter.limit("5 per minute", key_func=email_and_address)
 def log_in():
     values = body(LogInSchema)
     user = find_user(values["email"])
@@ -169,7 +170,7 @@ def resend_verification():
 
 
 @bp.post("/auth/google")
-@limiter.limit("10 per minute")
+@limiter.limit("5 per minute")
 def continue_with_google():
     values = body(GoogleSchema)
     google_user = google.verify_google_credential(values["credential"])

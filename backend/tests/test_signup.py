@@ -109,6 +109,14 @@ def test_resending_the_link_never_reveals_who_has_an_account(client, accounts):
     assert [email.to for email in outbox] == ["new.parent@example.com"]
 
 
+def test_a_sixth_sign_up_within_a_minute_is_slowed_down(client):
+    answers = [
+        client.post(SIGNUP, json={**NEW_PARENT, "email": f"parent{n}@example.com"}).status_code
+        for n in range(6)
+    ]
+    assert answers == [201] * 5 + [429]
+
+
 def test_only_parents_can_sign_up(client):
     response = client.post(SIGNUP, json={**NEW_PARENT, "role": "admin"})
     assert response.status_code == 201

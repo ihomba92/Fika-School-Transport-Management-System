@@ -1,0 +1,49 @@
+# Checks the API on every push and pull request: lint, the migrations match
+# the models, and the tests (on a real PostgreSQL, as in development).
+name: Back end
+
+on:
+  push:
+    paths: ['backend/**', 'api/**', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', 'api/**', '.github/workflows/backend.yml']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fika
+          POSTGRES_PASSWORD: fika
+          POSTGRES_DB: fika_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      FIKA_ENV: testing
+      FLASK_APP: wsgi.py
+      DATABASE_URL: postgresql+psycopg://fika:fika@localhost:5432/fika_test
+      TEST_DATABASE_URL: postgresql+psycopg://fika:fika@localhost:5432/fika_test
+      SECRET_KEY: ci-secret
+      JWT_SECRET_KEY: ci-jwt-secret-that-is-long-enough-for-hs256
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pipenv
+          cache-dependency-path: backend/Pipfile.lock
+      - run: pip install pipenv
+      # --deploy fails if Pipfile.lock is out of date with the Pipfile.
+      - run: pipenv install --dev --deploy
+      - run: pipenv run ruff check .
+      - run: pipenv run ruff format --check .
+      # The migrations build the database from nothing, and match the models.
+      - run: pipenv run flask db upgrade && pipenv run flask db check
+      - run: pipenv run pytest

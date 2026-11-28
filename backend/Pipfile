@@ -1,11 +1,40 @@
+# The API's packages, managed with Pipenv:
+#   pipenv install --dev     install everything (first time, or after a pull)
+#   pipenv install <name>    add a package; pipenv install --dev <name> for a tool
+#   pipenv run <command>     run a command inside the environment (or: pipenv shell)
+# Commit Pipfile.lock too: it pins the exact versions everyone gets.
+
 [[source]]
 url = "https://pypi.org/simple"
 verify_ssl = true
 name = "pypi"
 
 [packages]
+flask = "~=3.1"
+flask-sqlalchemy = "~=3.1"
+flask-migrate = "~=4.1"
+flask-jwt-extended = "~=4.7"
+flask-cors = "~=6.0"
+flask-limiter = "~=4.1"
+sqlalchemy = "~=2.0"
+psycopg = {extras = ["binary"], version = "~=3.2"}
+marshmallow = "~=4.0"
+python-dotenv = "~=1.1"
+google-auth = "~=2.40"
+requests = "~=2.32"
+gunicorn = "~=23.0"
 
 [dev-packages]
+pytest = "~=9.0"
+jsonschema = "~=4.23"
+pyyaml = "~=6.0"
+ruff = "~=0.14"
 
-[requires]
-python_version = "3.12"
+# Shortcuts: pipenv run dev, pipenv run test, …
+[scripts]
+dev = "flask run --debug"
+test = "pytest"
+lint = "ruff check ."
+format = "ruff format ."
+migrate = "flask db upgrade"
+seed = "flask seed"
