@@ -1440,7 +1440,7 @@ paths:
                   notes:
                     type: array
                     items: { type: string }
-                    examples: [["Grade 9 has no drop-off time."]]
+                    examples: [["No drop-off time for Grade 9."]]
         '401': { $ref: '#/components/responses/Unauthenticated' }
     post:
       tags: [Admin · Fleet]
@@ -1946,7 +1946,8 @@ components:
       description: |
         - `GRADES_OVERLAP`: the error from `checkTripTimes` (two pickups, or two drop-offs, share a grade).
         - `RUN_CHANGE`: "A pickup can’t become a drop-off. Add a new trip time instead."
-        - `GRADE_ORDER` (422): "The first grade must come before the last."
+        A last grade before the first is a 422 `VALIDATION` on `lastGrade`:
+        "The last grade must come after the first".
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
   schemas:

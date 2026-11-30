@@ -42,6 +42,26 @@ def accounts(app):
     seed_sample_accounts()
 
 
+@pytest.fixture
+def trip_times(app):
+    """The school's four starting trip times, as the migration adds them."""
+    from app.models import TripTime
+    from app.models.fleet import STARTING_TRIP_TIMES
+
+    for id_, name, run, starts_at, first, last in STARTING_TRIP_TIMES:
+        db.session.add(
+            TripTime(
+                id=id_,
+                name=name,
+                run=run,
+                starts_at=starts_at,
+                first_grade=first,
+                last_grade=last,
+            )
+        )
+    db.session.commit()
+
+
 WEB = {"X-Fika-Client": "web"}
 
 
