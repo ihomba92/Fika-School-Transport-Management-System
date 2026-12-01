@@ -88,9 +88,17 @@ def clean_photo(upload):
 
 def save_photo(upload, folder):
     """Checks, cleans and stores a photo; returns its storage key."""
+    return store_photo(clean_photo(upload), folder)
+
+
+def store_photo(data, folder):
+    """Stores WebP bytes that clean_photo already made; returns the storage key.
+
+    For forms whose schema cleans the photo along with the other fields, so
+    every problem is reported at once (app/fleet/schemas.py, PhotoField).
+    """
     if folder not in ("children", "drivers"):
         raise ValueError(folder)
-    data = clean_photo(upload)
     key = f"{folder}/{uuid.uuid4().hex}.webp"
     storage().save(key, data)
     return key

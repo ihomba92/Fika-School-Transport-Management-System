@@ -1,13 +1,14 @@
 """The Fleet request bodies: the same cases as the front end's
-src/lib/validation/trip-time-schema.test.js, plus `run`, which only the
-server checks."""
+src/lib/validation/ tests (trip-time, bus and driver schemas), plus `run`,
+which only the server checks."""
 
 from datetime import time
 
 import pytest
 from marshmallow import ValidationError
+from test_photos import upload
 
-from app.fleet.schemas import TripTimeSchema
+from app.fleet.schemas import BusSchema, DriverSchema, TripTimeSchema
 from app.models import Run
 
 VALID = {
@@ -68,4 +69,89 @@ def test_every_field_is_required():
         "time": "Enter a time, such as 06:00",
         "firstGrade": "Choose the first grade",
         "lastGrade": "Choose the last grade",
+    }
+
+
+# ── Buses: the cases of src/lib/validation/bus-schemas.test.js ────────────
+
+
+VALID_BUS = {"plate": "kdh 731m", "seats": "33"}
+
+
+def bus_errors(values):
+    with pytest.raises(ValidationError) as caught:
+        BusSchema().load({**VALID_BUS, **values})
+    return {field: errors[0] for field, errors in caught.value.messages.items()}
+
+
+def test_tidies_the_plate_and_turns_seats_into_a_number():
+    assert BusSchema().load(VALID_BUS) == {"plate": "KDH 731M", "seats": 33}
+    assert BusSchema().load({"plate": "KDH 731M", "seats": 33})["seats"] == 33
+
+
+def test_rejects_plates_that_are_not_kenyan_plates():
+    assert bus_errors({"plate": "ABC 123"}) == {"plate": "Use the format KDA 482K"}
+    assert bus_errors({"plate": ""}) == {"plate": "Enter the number plate"}
+
+
+def test_keeps_seats_to_whole_numbers_in_a_sensible_range():
+    assert bus_errors({"seats": ""}) == {"seats": "Enter the number of seats"}
+    assert bus_errors({"seats": "forty"}) == {"seats": "Enter the number of seats"}
+    assert bus_errors({"seats": "33.5"}) == {"seats": "Use a whole number"}
+    assert bus_errors({"seats": "8"}) == {"seats": "A bus has at least 14 seats"}
+    assert bus_errors({"seats": "120"}) == {"seats": "Check the seats: at most 70"}
+
+
+def test_reports_every_bus_problem_at_once():
+    assert list(bus_errors({"plate": "", "seats": ""})) == ["plate", "seats"]
+
+
+# ── Drivers: the cases of src/lib/validation/driver-schemas.test.js ───────
+
+
+def valid_driver():
+    return {
+        "photo": upload(),
+        "fullName": "Agnes Chebet",
+        "email": " Agnes@Example.com ",
+        "phone": "0711 222 333",
+        "licence": "dl-0777-2022",
+    }
+
+
+def test_tidies_email_phone_and_licence_number(app):
+    driver = DriverSchema().load(valid_driver())
+    assert driver["full_name"] == "Agnes Chebet"
+    assert driver["email"] == "agnes@example.com"
+    assert driver["phone"] == "+254711222333"
+    assert driver["licence"] == "DL-0777-2022"
+    assert driver["photo"][:4] == b"RIFF"  # the cleaned WebP, ready to store
+
+
+def test_needs_a_photo_and_reports_it_with_the_other_problems(app):
+    with pytest.raises(ValidationError) as caught:
+        DriverSchema().load({**valid_driver(), "photo": None, "email": "", "licence": ""})
+    assert caught.value.messages == {
+        "photo": ["Add a recent photo"],
+        "email": ["Enter the driver's email address"],
+        "licence": ["Enter the driving licence number"],
+    }
+
+
+def test_a_bad_photo_gets_the_photo_rules_message(app):
+    not_a_photo = upload(data=b"just some text", name="photo.jpg")
+    with pytest.raises(ValidationError) as caught:
+        DriverSchema().load({**valid_driver(), "photo": not_a_photo})
+    assert caught.value.messages == {"photo": ["Use a JPEG, PNG or WebP photo"]}
+
+
+def test_every_driver_field_is_required(app):
+    with pytest.raises(ValidationError) as caught:
+        DriverSchema().load({})
+    assert caught.value.messages == {
+        "photo": ["Add a recent photo"],
+        "fullName": ["Enter the driver's full name"],
+        "email": ["Enter the driver's email address"],
+        "phone": ["Enter the driver's phone number"],
+        "licence": ["Enter the driving licence number"],
     }

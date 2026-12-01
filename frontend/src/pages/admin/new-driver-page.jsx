@@ -22,8 +22,8 @@ const EMPTY_DRIVER = {
 }
 
 // FR-1.2, FR-3.1, FR-3.8: only an admin creates a driver account, and the
-// photo is required. The driver gets a temporary password by email and must
-// change it at first log in.
+// photo is required. The driver gets an email with a link to choose their
+// own password (decided 1 Dec 2026, instead of a temporary password).
 export function AdminNewDriverPage() {
   const navigate = useNavigate()
   const {
@@ -41,7 +41,7 @@ export function AdminNewDriverPage() {
     try {
       const driver = await createDriver(values)
       toast.success(`Account created for ${driver.name}`, {
-        description: `We emailed a temporary password to ${driver.email}.`,
+        description: `We emailed ${driver.email} a link to choose a password.`,
       })
       navigate('/admin/drivers')
     } catch (error) {
@@ -54,7 +54,7 @@ export function AdminNewDriverPage() {
       <PageHeader
         eyebrow="Drivers & buses"
         title="Add a driver"
-        description="Creates the driver's account. They get a temporary password by email and choose their own when they first log in."
+        description="Creates the driver's account. They get an email with a link to choose their password, which works for 3 days."
       />
 
       <Card
