@@ -1,10 +1,12 @@
-"""Fleet tables (api/openapi.yaml, Admin · Fleet). Part 1: trip times."""
+"""Fleet tables (api/openapi.yaml, Admin · Fleet): trip times, buses and
+driver profiles."""
 
 import enum
+import uuid
 from datetime import datetime, time
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, String, Time, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, String, Time, func
+from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 
 from app.extensions import db
 
@@ -83,3 +85,58 @@ STARTING_TRIP_TIMES = [
     ("trip-junior-dropoff", "Junior drop-off", Run.EVENING, time(14, 0), "PP1", "Grade 3"),
     ("trip-senior-dropoff", "Senior drop-off", Run.EVENING, time(15, 45), "Grade 4", "Grade 9"),
 ]
+
+
+# ── Buses and drivers (Part 2) ────────────────────────────────────────────
+
+SEATS_MIN = 14
+SEATS_MAX = 70
+
+
+class Bus(db.Model):
+    """A school bus (FR-3.1, FR-3.9). It has no standing driver or route:
+    the schedule gives it both for each shift (FR-3.2)."""
+
+    __tablename__ = "buses"
+    __table_args__ = (
+        CheckConstraint(f"seats BETWEEN {SEATS_MIN} AND {SEATS_MAX}", name="seats_range"),
+    )
+
+    # "bus-09", following the number, like the front end's ids.
+    id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    # "Bus 09": one higher than the highest so far (lib/fleet.js nextBusNumber).
+    number: Mapped[str] = mapped_column(String(20), unique=True)
+    # Always stored tidied, "KDA 482K", so the unique constraint also catches
+    # "kda482k".
+    plate: Mapped[str] = mapped_column(String(9), unique=True)
+    # Seats for students, not counting the driver.
+    seats: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    def to_dict(self):
+        """The contract's Bus."""
+        return {"id": self.id, "number": self.number, "plate": self.plate, "seats": self.seats}
+
+
+class DriverProfile(db.Model):
+    """What a driver account has beyond a User: the licence and the photo
+    parents see while the bus is on its way (FR-3.8). Only an admin changes
+    them."""
+
+    __tablename__ = "driver_profiles"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    licence: Mapped[str] = mapped_column(String(20))
+    # The storage key from app/photos.py ("drivers/<hex>.webp"). Required for
+    # new drivers; empty only for sample drivers seeded without a photo.
+    photo_key: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    user = relationship(
+        "User", backref=backref("driver_profile", uselist=False, cascade="all, delete-orphan")
+    )

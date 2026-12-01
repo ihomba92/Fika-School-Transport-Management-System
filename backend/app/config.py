@@ -36,6 +36,8 @@ class Config:
 
     EMAIL_VERIFY_LIFETIME = timedelta(hours=24)
     PASSWORD_RESET_LIFETIME = timedelta(hours=1)
+    # A new driver's "set your password" link (Module 3, decided 1 Dec 2026).
+    DRIVER_SETUP_LIFETIME = timedelta(hours=72)
     GOOGLE_SIGNUP_LIFETIME = timedelta(minutes=30)
 
     FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")

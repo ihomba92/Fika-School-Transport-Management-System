@@ -1,4 +1,5 @@
-"""One-time links sent by email: confirming an address, resetting a password."""
+"""One-time links sent by email: confirming an address, resetting a password,
+and a new driver's first password."""
 
 import secrets
 
@@ -61,4 +62,24 @@ def send_password_reset_email(user):
         f"Choose a new password here:\n{link}\n\n"
         "The link works once, for 1 hour. If you didn't ask for it, ignore this "
         "email: your password stays the same.",
+    )
+
+
+def send_driver_welcome_email(user):
+    """A new driver chooses their first password through the reset page.
+
+    No password travels by email; the driver still picks their own, as
+    FR-1.2 intends. The link lasts 72 hours, and opening it confirms the
+    address. If it expires, the driver uses "Forgot password?".
+    """
+    raw = _new_token(user, EmailPurpose.RESET, current_app.config["DRIVER_SETUP_LIFETIME"])
+    link = f"{current_app.config['FRONTEND_URL']}/reset-password?token={raw}"
+    send_email(
+        user.email,
+        "Your Fika driver account",
+        f"Hello {user.name},\n\n"
+        "The school's transport office has made you a Fika driver account. "
+        f"Choose your password here:\n{link}\n\n"
+        'The link works once, for 3 days. After that, use "Forgot password?" '
+        "on the log in page.",
     )
