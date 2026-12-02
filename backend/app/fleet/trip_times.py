@@ -38,6 +38,11 @@ def to_minutes(clock):
     return int(hours) * 60 + int(minutes)
 
 
+def to_clock(total_minutes):
+    """405 → '06:45'."""
+    return f"{total_minutes // 60:02d}:{total_minutes % 60:02d}"
+
+
 def sort_trips(trips):
     """Pickups first, then drop-offs, each by time."""
     return sorted(trips, key=lambda t: (RUNS.index(t["run"]), to_minutes(t["time"])))

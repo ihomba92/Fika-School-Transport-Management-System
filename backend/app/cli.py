@@ -1,10 +1,14 @@
 """Commands for the terminal: `flask seed`."""
 
+import json
+from datetime import time
+from pathlib import Path
+
 import click
 
 from app.clock import now
 from app.extensions import db
-from app.models import Bus, DriverProfile, Role, User
+from app.models import Bus, DriverProfile, Role, Route, Stop, User
 
 # The same accounts as the front end's sample data (src/data/sample-accounts.js),
 # so the end-to-end tests can log in to the real API. Development only.
@@ -84,10 +88,42 @@ def seed_sample_fleet():
     return buses, drivers
 
 
+SAMPLE_ROUTES_FILE = Path(__file__).parent / "sample_data" / "sample_routes.json"
+
+
+def seed_sample_routes():
+    """Adds the front end's 7 sample routes that aren't there yet; returns how many."""
+    added = 0
+    for sample in json.loads(SAMPLE_ROUTES_FILE.read_text(encoding="utf-8"))["routes"]:
+        if db.session.get(Route, sample["id"]) is not None:
+            continue
+        route = Route(
+            id=sample["id"],
+            name=sample["name"],
+            school_time=time.fromisoformat(sample["schoolTime"]),
+        )
+        route.stops = [
+            Stop(
+                id=stop["id"],
+                position=index,
+                name=stop["name"],
+                landmark=stop["landmark"],
+                latitude=stop["position"][0],
+                longitude=stop["position"][1],
+                arrives_at=time.fromisoformat(stop["time"]),
+            )
+            for index, stop in enumerate(sample["stops"])
+        ]
+        db.session.add(route)
+        added += 1
+    db.session.commit()
+    return added
+
+
 def register_commands(app):
     @app.cli.command("seed")
     def seed():
-        """Add the sample accounts, buses and drivers (password Fika2026!).
+        """Add the sample accounts, buses, drivers and routes (password Fika2026!).
         Safe to run twice."""
         import os
 
@@ -97,3 +133,4 @@ def register_commands(app):
         click.echo(f"Added {added} sample accounts. Password for all: {SAMPLE_PASSWORD}")
         buses, drivers = seed_sample_fleet()
         click.echo(f"Added {buses} sample buses and {drivers} driver profiles.")
+        click.echo(f"Added {seed_sample_routes()} sample routes.")

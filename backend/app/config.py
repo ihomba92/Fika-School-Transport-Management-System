@@ -11,6 +11,15 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def _position(name, default):
+    """'-1.2805, 36.769' → [-1.2805, 36.769]."""
+    value = os.environ.get(name)
+    if not value:
+        return default
+    latitude, longitude = (float(part) for part in value.split(","))
+    return [latitude, longitude]
+
+
 def _flag(name, default):
     value = os.environ.get(name)
     return default if value is None else value.lower() in {"1", "true", "yes"}
@@ -49,6 +58,12 @@ class Config:
     # The version of the Terms and Privacy notice people agree to when they
     # sign up (LEGAL_UPDATED in the front end's src/config/legal.js).
     LEGAL_VERSION = "2026-11-27"
+
+    # The school: every route ends here (Module 3, decided 1 Dec 2026). One
+    # install serves one school. Defaults are the front end's sample school.
+    SCHOOL_NAME = os.environ.get("SCHOOL_NAME") or "Greenfield Academy"
+    SCHOOL_POSITION = _position("SCHOOL_POSITION", [-1.2805, 36.769])
+    SCHOOL_DROP_OFF_NOTE = os.environ.get("SCHOOL_DROP_OFF_NOTE") or "Drop-off at main gate"
 
     # Too many sign-in attempts from one place get 429 (app/extensions.py).
     RATELIMIT_ENABLED = _flag("RATELIMIT_ENABLED", True)

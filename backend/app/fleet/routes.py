@@ -1,4 +1,5 @@
 """The Admin · Fleet endpoints. Part 1: trip times. Part 2: buses and drivers.
+Part 3: routes and stops.
 
 Each follows api/openapi.yaml: paths, bodies, status codes, error codes and
 the messages the screens show (the same as the front end's mock server,
@@ -6,8 +7,10 @@ src/mocks/fleet.js).
 """
 
 import secrets
+from datetime import time as datetime_time
 
-from flask import jsonify, request
+from flask import current_app, jsonify, request
+from sqlalchemy.exc import IntegrityError
 
 from app.auth.email_links import send_driver_welcome_email
 from app.auth.routes import body
@@ -16,10 +19,12 @@ from app.errors import ApiError
 from app.extensions import db
 from app.fleet import bp
 from app.fleet.buses import bus_id, next_bus_number
-from app.fleet.schemas import BusSchema, DriverSchema, TripTimeSchema
+from app.fleet.route_rules import free_bus_suggestion, route_fit, run_stops, times_trip
+from app.fleet.schemas import BusSchema, DriverSchema, RouteSchema, TripTimeSchema
 from app.fleet.trip_times import NAIROBI, check_trip_times, current_trip, sort_trips
 from app.logs import log
-from app.models import Bus, DriverProfile, Role, TripTime, User
+from app.models import Bus, DriverProfile, Role, Route, Stop, TripTime, User
+from app.models.fleet import school_stop
 from app.photos import photo_url, store_photo
 from app.security import role_required
 
@@ -207,3 +212,188 @@ def get_fleet():
         ],
         "drivers": [{**driver_json(user), "now": None} for user in drivers],
     }
+
+
+# ── Routes and stops ──────────────────────────────────────────────────────
+
+
+def students_at_stop(stop_id):
+    """How many students are picked up or dropped off at a stop.
+
+    Always 0 until students exist (Module 2), which replaces this with a
+    count. It already guards removing a stop (STOP_IN_USE) and fills the
+    editor's studentCount, so neither changes then.
+    """
+    return 0
+
+
+def route_or_404(route_id):
+    route = db.session.get(Route, route_id)
+    if route is None:
+        raise ApiError(404, "NOT_FOUND", "We could not find that route.")
+    return route
+
+
+def the_school():
+    """Where every route ends, for the editor's map."""
+    return {
+        "name": current_app.config["SCHOOL_NAME"],
+        "position": current_app.config["SCHOOL_POSITION"],
+    }
+
+
+def name_taken(name, route_id=None):
+    query = db.select(Route.id).where(db.func.lower(Route.name) == name.lower())
+    if route_id:
+        query = query.where(Route.id != route_id)
+    return db.session.scalar(query) is not None
+
+
+def name_taken_error(name):
+    return ApiError(409, "ROUTE_NAME_TAKEN", f"There is already a route called {name}.")
+
+
+@bp.get("/routes")
+@admin_only
+def list_routes():
+    """Every route for the shift on now, with its buses, fit and stops (FR-3.10)."""
+    trips = sort_trips([t.to_dict() for t in active_trip_times()])
+    trip = current_trip(trips, now())
+    shown = times_trip(trips, trip)
+    # Until the schedule exists (Part 4) no bus is on a route, so every bus
+    # is free; until students exist (Module 2) nobody rides.
+    free_buses = [b.to_dict() for b in db.session.scalars(db.select(Bus).order_by(Bus.number))]
+    routes = []
+    for route in db.session.scalars(db.select(Route).order_by(Route.name)):
+        on_route = []
+        seats = None
+        load = {t["id"]: 0 for t in trips}
+        fit = route_fit({trip["id"]: load[trip["id"]]} if trip else {}, seats)
+        stops = route.to_dict()["stops"]
+        if shown:
+            stops = run_stops({"stops": stops}, shown)
+        routes.append(
+            {
+                "id": route.id,
+                "name": route.name,
+                "buses": on_route,
+                "seats": seats,
+                "load": load,
+                "fit": fit,
+                "studentCount": 0,
+                "suggestion": free_bus_suggestion(fit, seats, len(on_route), free_buses),
+                "stops": [{**stop, "riders": []} for stop in stops],
+                "withoutStop": 0,
+            }
+        )
+    return {
+        "shift": {"date": now().astimezone(NAIROBI).date().isoformat(), "trip": trip},
+        "timesTrip": shown,
+        "routes": routes,
+        "freeBuses": free_buses,
+    }
+
+
+# Declared before /routes/<route_id>, so "new" isn't read as a route id.
+@bp.get("/routes/new")
+@admin_only
+def new_route():
+    """A blank route for the editor: one starting stop, and the school."""
+    return {
+        "name": "",
+        "stops": [
+            {"name": "", "time": "06:15", "position": None, "studentCount": 0},
+            {**school_stop(datetime_time(7, 30)), "studentCount": 0},
+        ],
+        "school": the_school(),
+    }
+
+
+@bp.get("/routes/<route_id>")
+@admin_only
+def get_route(route_id):
+    """One route for the editor, with how many students use each stop: a
+    stop with students can't be removed."""
+    route = route_or_404(route_id).to_dict()
+    return {
+        **route,
+        "stops": [
+            {**stop, "studentCount": students_at_stop(stop["id"])} for stop in route["stops"]
+        ],
+        "school": the_school(),
+    }
+
+
+def check_removed_stops(route, sent):
+    """409 STOP_IN_USE if a stop that students use would disappear. Run
+    before changing anything, so a refused save leaves the route as it was."""
+    sent_ids = {stop["id"] for stop in sent}
+    removed = [stop for stop in route.stops if stop.id not in sent_ids]
+    in_use = next((stop for stop in removed if students_at_stop(stop.id)), None)
+    if in_use:
+        raise ApiError(
+            409,
+            "STOP_IN_USE",
+            f"Students are picked up at {in_use.name}. "
+            "Move them to another stop before removing it.",
+        )
+
+
+def save_stops(route, sent):
+    """Stops sent with the id of one of this route's stops are kept and
+    changed; the others are new; this route's stops not sent are removed."""
+    existing = {stop.id: stop for stop in route.stops}
+    stops = []
+    for index, values in enumerate(sent):
+        # pop: an id sent twice keeps the stop once; the copy becomes new.
+        stop = existing.pop(values["id"], None) or Stop(id=f"{route.id}-{secrets.token_hex(4)}")
+        stop.position = index
+        stop.name = values["name"]
+        stop.landmark = values["landmark"]
+        stop.latitude, stop.longitude = values["position"]
+        stop.arrives_at = values["arrives_at"]
+        stops.append(stop)
+    route.stops = stops  # delete-orphan removes the stops left out
+
+
+def commit_route(name):
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Another admin saved the same name a moment ago.
+        db.session.rollback()
+        raise name_taken_error(name) from None
+
+
+@bp.post("/routes")
+@admin_only
+def create_route():
+    values = body(RouteSchema)
+    if name_taken(values["name"]):
+        raise name_taken_error(values["name"])
+
+    route = Route(
+        id=f"route-{secrets.token_hex(4)}", name=values["name"], school_time=values["school_time"]
+    )
+    save_stops(route, values["stops"])
+    db.session.add(route)
+    commit_route(values["name"])
+    log.info("route.created", route_id=route.id, stops=len(route.stops))
+    return jsonify(route.to_dict()), 201
+
+
+@bp.put("/routes/<route_id>")
+@admin_only
+def update_route(route_id):
+    route = route_or_404(route_id)
+    values = body(RouteSchema)
+    if name_taken(values["name"], route.id):
+        raise name_taken_error(values["name"])
+    check_removed_stops(route, values["stops"])
+
+    route.name = values["name"]
+    route.school_time = values["school_time"]
+    save_stops(route, values["stops"])
+    commit_route(values["name"])
+    log.info("route.updated", route_id=route.id, stops=len(route.stops))
+    return route.to_dict()

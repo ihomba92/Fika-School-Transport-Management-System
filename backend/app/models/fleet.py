@@ -1,11 +1,23 @@
-"""Fleet tables (api/openapi.yaml, Admin · Fleet): trip times, buses and
-driver profiles."""
+"""Fleet tables (api/openapi.yaml, Admin · Fleet): trip times, buses,
+driver profiles, routes and stops."""
 
 import enum
 import uuid
 from datetime import datetime, time
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, String, Time, func
+from flask import current_app
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Index,
+    String,
+    Time,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 
 from app.extensions import db
@@ -140,3 +152,91 @@ class DriverProfile(db.Model):
     user = relationship(
         "User", backref=backref("driver_profile", uselist=False, cascade="all, delete-orphan")
     )
+
+
+# ── Routes and stops (Part 3) ─────────────────────────────────────────────
+
+
+def school_stop(arrives_at):
+    """The school as a route's last stop (FR-3.10). Not a table row: it comes
+    from the settings, always with the id "school"."""
+    config = current_app.config
+    return {
+        "id": "school",
+        "name": config["SCHOOL_NAME"],
+        "position": config["SCHOOL_POSITION"],
+        "landmark": config["SCHOOL_DROP_OFF_NOTE"],
+        "time": arrives_at.strftime("%H:%M"),
+    }
+
+
+class Route(db.Model):
+    """A named list of stops in pickup order, ending at the school. Drop-offs
+    run the same stops in reverse (lib/shifts.js runStops)."""
+
+    __tablename__ = "routes"
+    __table_args__ = (
+        CheckConstraint("char_length(name) BETWEEN 2 AND 60", name="name_length"),
+        # "Kilimani route" and "kilimani route" are the same name.
+        Index("uq_routes_name", text("lower(name)"), unique=True),
+    )
+
+    # "route-kilimani", "route-3f9a0c12", like the front end's ids.
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    name: Mapped[str] = mapped_column(String(60))
+    # When a pickup reaches the school, on the times the stops are saved with.
+    school_time: Mapped[time] = mapped_column(Time)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    stops = relationship(
+        "Stop", order_by="Stop.position", cascade="all, delete-orphan", back_populates="route"
+    )
+
+    def to_dict(self):
+        """The contract's Route: its stops, then the school."""
+        return {
+            "id": self.id,
+            "name": self.name,
+            "stops": [stop.to_dict() for stop in self.stops] + [school_stop(self.school_time)],
+        }
+
+
+class Stop(db.Model):
+    """Where a bus picks up and drops off. Times are those of a pickup that
+    starts at the first stop; other trip times move them (runStops)."""
+
+    __tablename__ = "stops"
+    __table_args__ = (
+        CheckConstraint("char_length(name) BETWEEN 2 AND 60", name="name_length"),
+        CheckConstraint("latitude BETWEEN -90 AND 90", name="latitude_range"),
+        CheckConstraint("longitude BETWEEN -180 AND 180", name="longitude_range"),
+    )
+
+    # "route-kilimani-3f9a0c12". Students will point at a stop by this id.
+    id: Mapped[str] = mapped_column(String(60), primary_key=True)
+    route_id: Mapped[str] = mapped_column(ForeignKey("routes.id", ondelete="CASCADE"), index=True)
+    # 0, 1, 2 … in pickup order.
+    position: Mapped[int]
+    name: Mapped[str] = mapped_column(String(60))
+    # Directions for the driver, such as "Opposite the Total petrol station".
+    landmark: Mapped[str | None] = mapped_column(String(120))
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    arrives_at: Mapped[time] = mapped_column(Time)
+
+    route = relationship("Route", back_populates="stops")
+
+    def to_dict(self):
+        """The contract's Stop."""
+        stop = {
+            "id": self.id,
+            "name": self.name,
+            "position": [self.latitude, self.longitude],
+            "time": self.arrives_at.strftime("%H:%M"),
+        }
+        if self.landmark:
+            stop["landmark"] = self.landmark
+        return stop

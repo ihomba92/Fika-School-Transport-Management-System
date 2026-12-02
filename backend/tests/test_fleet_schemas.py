@@ -8,7 +8,8 @@ import pytest
 from marshmallow import ValidationError
 from test_photos import upload
 
-from app.fleet.schemas import BusSchema, DriverSchema, TripTimeSchema
+from app.errors import _first_messages
+from app.fleet.schemas import BusSchema, DriverSchema, RouteSchema, TripTimeSchema
 from app.models import Run
 
 VALID = {
@@ -154,4 +155,79 @@ def test_every_driver_field_is_required(app):
         "email": ["Enter the driver's email address"],
         "phone": ["Enter the driver's phone number"],
         "licence": ["Enter the driving licence number"],
+    }
+
+
+# ── Routes: the cases of src/lib/validation/route-schema.test.js ──────────
+
+
+def stop(name, time, position=(-1.29, 36.78)):
+    return {
+        "name": name,
+        "landmark": "",
+        "time": time,
+        "position": list(position) if position else None,
+    }
+
+
+VALID_ROUTE = {
+    "name": " Kileleshwa route ",
+    "stops": [stop("Kileleshwa depot", "06:20"), stop("Mandera Rd", "06:30")],
+    "schoolTime": "07:10",
+}
+
+
+def route_errors(values):
+    """The 422's fields, flattened as the API sends them."""
+    with pytest.raises(ValidationError) as caught:
+        RouteSchema().load({**VALID_ROUTE, **values})
+    return _first_messages(caught.value.messages)
+
+
+def test_accepts_a_route_and_trims_the_name():
+    route = RouteSchema().load(VALID_ROUTE)
+    assert route["name"] == "Kileleshwa route"
+    assert route["school_time"] == time(7, 10)
+    assert route["stops"][0] == {
+        "id": None,
+        "name": "Kileleshwa depot",
+        "landmark": None,
+        "arrives_at": time(6, 20),
+        "position": [-1.29, 36.78],
+    }
+
+
+def test_keeps_a_saved_stops_id_and_ignores_what_the_editor_adds():
+    sent = {**VALID_ROUTE, "stops": [{**stop("Depot", "06:20"), "id": "depot", "studentCount": 4}]}
+    assert RouteSchema().load(sent)["stops"][0]["id"] == "depot"
+
+
+def test_needs_every_stop_on_the_map_at_a_later_time_than_the_one_before():
+    assert route_errors(
+        {
+            "stops": [stop("Depot", "06:20", None), stop("Mandera Rd", "06:20")],
+            "schoolTime": "06:10",
+        }
+    ) == {
+        "stops.0.position": "Place the stop on the map",
+        "stops.1.time": "Make this later than 06:20",
+        "schoolTime": "Make this later than 06:20",
+    }
+
+
+def test_reports_a_missing_name_together_with_the_other_problems():
+    assert set(route_errors({"name": "", "stops": [stop("Depot", "6:20", None)]})) == {
+        "name",
+        "stops.0.time",
+        "stops.0.position",
+    }
+
+
+def test_needs_at_least_one_stop():
+    assert route_errors({"stops": []}) == {"stops": "Add at least one stop"}
+
+
+def test_a_stop_off_the_map_is_not_on_the_map():
+    assert route_errors({"stops": [stop("Depot", "06:20", (95, 36.78))]}) == {
+        "stops.0.position": "Place the stop on the map"
     }
