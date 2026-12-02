@@ -1,13 +1,14 @@
 """Fleet tables (api/openapi.yaml, Admin · Fleet): trip times, buses,
-driver profiles, routes and stops."""
+driver profiles, routes, stops and shifts."""
 
 import enum
 import uuid
-from datetime import datetime, time
+from datetime import date, datetime, time
 
 from flask import current_app
 from sqlalchemy import (
     CheckConstraint,
+    Date,
     DateTime,
     Enum,
     Float,
@@ -15,6 +16,7 @@ from sqlalchemy import (
     Index,
     String,
     Time,
+    UniqueConstraint,
     func,
     text,
 )
@@ -240,3 +242,39 @@ class Stop(db.Model):
         if self.landmark:
             stop["landmark"] = self.landmark
         return stop
+
+
+# ── Shifts (Part 4) ───────────────────────────────────────────────────────
+
+
+class Shift(db.Model):
+    """One bus on one trip time on one school day: who drives it and which
+    route it runs (FR-3.2, FR-3.11). A bus with no row in a shift is shown
+    empty. Finished shifts are kept as records of what happened."""
+
+    __tablename__ = "shifts"
+    __table_args__ = (UniqueConstraint("date", "trip_id", "bus_id", name="uq_shifts_bus"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    date: Mapped[date] = mapped_column(Date, index=True)
+    trip_id: Mapped[str] = mapped_column(ForeignKey("trip_times.id"))
+    bus_id: Mapped[str] = mapped_column(ForeignKey("buses.id"))
+    # Both may be empty: a bus kept spare, or planned without a driver yet.
+    driver_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    route_id: Mapped[str | None] = mapped_column(ForeignKey("routes.id"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    def to_dict(self):
+        """The contract's ShiftRow. Its id is readable, as the front end's:
+        "2026-12-07-trip-senior-pickup-bus-03"."""
+        day = self.date.isoformat()
+        return {
+            "id": f"{day}-{self.trip_id}-{self.bus_id}",
+            "date": day,
+            "tripId": self.trip_id,
+            "busId": self.bus_id,
+            "driverId": str(self.driver_id) if self.driver_id else None,
+            "routeId": self.route_id,
+        }

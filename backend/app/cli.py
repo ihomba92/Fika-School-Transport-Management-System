@@ -8,7 +8,9 @@ import click
 
 from app.clock import now
 from app.extensions import db
-from app.models import Bus, DriverProfile, Role, Route, Stop, User
+from app.fleet.shifts import school_week
+from app.fleet.trip_times import NAIROBI
+from app.models import Bus, DriverProfile, Role, Route, Shift, Stop, TripTime, User
 
 # The same accounts as the front end's sample data (src/data/sample-accounts.js),
 # so the end-to-end tests can log in to the real API. Development only.
@@ -120,10 +122,64 @@ def seed_sample_routes():
     return added
 
 
+# The front end's sample week (src/data/sample-fleet.js): each bus on its
+# route with its usual driver on every trip time. Bus 08 is kept spare.
+SAMPLE_ROUTE_OF_BUS = {
+    "bus-01": "route-lavington",
+    "bus-02": "route-westlands",
+    "bus-03": "route-kilimani",
+    "bus-04": "route-south-c",
+    "bus-05": "route-langata",
+    "bus-06": "route-ruaka",
+    "bus-07": "route-karen",
+}
+
+
+def seed_sample_week(today=None):
+    """Saves the sample pattern for this school week where a shift row is
+    missing; returns how many rows it added. Run again next week for that week."""
+    today = today or now().astimezone(NAIROBI).date()
+    drivers = {
+        f"bus-{number.removeprefix('Bus ')}": _sample_driver_email(name)
+        for number, _plate, _seats, name, _phone, _licence in SAMPLE_FLEET
+    }
+    driver_ids = dict(
+        db.session.execute(
+            db.select(User.email, User.id).where(User.email.in_(drivers.values()))
+        ).all()
+    )
+    trip_ids = db.session.scalars(db.select(TripTime.id).where(TripTime.removed_at.is_(None))).all()
+    added = 0
+    for day in school_week(today):
+        for trip_id in trip_ids:
+            for bus_id, email in drivers.items():
+                exists = db.session.scalar(
+                    db.select(Shift.id).where(
+                        Shift.date == day, Shift.trip_id == trip_id, Shift.bus_id == bus_id
+                    )
+                )
+                if exists or db.session.get(Bus, bus_id) is None:
+                    continue
+                route_id = SAMPLE_ROUTE_OF_BUS.get(bus_id)
+                db.session.add(
+                    Shift(
+                        date=day,
+                        trip_id=trip_id,
+                        bus_id=bus_id,
+                        driver_id=driver_ids.get(email) if route_id else None,
+                        route_id=route_id,
+                    )
+                )
+                added += 1
+    db.session.commit()
+    return added
+
+
 def register_commands(app):
     @app.cli.command("seed")
     def seed():
-        """Add the sample accounts, buses, drivers and routes (password Fika2026!).
+        """Add the sample accounts, buses, drivers, routes and this week's
+        shifts (password Fika2026!).
         Safe to run twice."""
         import os
 
@@ -134,3 +190,4 @@ def register_commands(app):
         buses, drivers = seed_sample_fleet()
         click.echo(f"Added {buses} sample buses and {drivers} driver profiles.")
         click.echo(f"Added {seed_sample_routes()} sample routes.")
+        click.echo(f"Added {seed_sample_week()} shift rows for this school week.")

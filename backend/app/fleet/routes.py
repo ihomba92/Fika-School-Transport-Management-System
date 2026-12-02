@@ -1,5 +1,5 @@
 """The Admin · Fleet endpoints. Part 1: trip times. Part 2: buses and drivers.
-Part 3: routes and stops.
+Part 3: routes and stops. Part 4: the schedule.
 
 Each follows api/openapi.yaml: paths, bodies, status codes, error codes and
 the messages the screens show (the same as the front end's mock server,
@@ -7,6 +7,8 @@ src/mocks/fleet.js).
 """
 
 import secrets
+import uuid
+from datetime import date
 from datetime import time as datetime_time
 
 from flask import current_app, jsonify, request
@@ -20,10 +22,11 @@ from app.extensions import db
 from app.fleet import bp
 from app.fleet.buses import bus_id, next_bus_number
 from app.fleet.route_rules import free_bus_suggestion, route_fit, run_stops, times_trip
-from app.fleet.schemas import BusSchema, DriverSchema, RouteSchema, TripTimeSchema
+from app.fleet.schemas import BusSchema, DriverSchema, RouteSchema, ShiftSchema, TripTimeSchema
+from app.fleet.shifts import check_shift, is_past_shift, school_week
 from app.fleet.trip_times import NAIROBI, check_trip_times, current_trip, sort_trips
 from app.logs import log
-from app.models import Bus, DriverProfile, Role, Route, Stop, TripTime, User
+from app.models import Bus, DriverProfile, Role, Route, Shift, Stop, TripTime, User
 from app.models.fleet import school_stop
 from app.photos import photo_url, store_photo
 from app.security import role_required
@@ -120,6 +123,43 @@ def delete_trip_time(trip_id):
     return "", 204
 
 
+# ── The shift on now ──────────────────────────────────────────────────────
+
+
+def nairobi_today():
+    return now().astimezone(NAIROBI).date()
+
+
+def all_buses():
+    return db.session.scalars(db.select(Bus).order_by(Bus.number)).all()
+
+
+def active_drivers():
+    return db.session.scalars(
+        db.select(User)
+        .join(DriverProfile)
+        .where(User.role == Role.DRIVER, User.is_active.is_(True))
+        .order_by(User.name)
+    ).all()
+
+
+def shift_on_now(trips):
+    """(today, the trip on now, today's saved rows for it). Drivers & buses
+    and Routes show who is out from these rows."""
+    today = nairobi_today()
+    trip = current_trip(trips, now())
+    rows = []
+    if trip:
+        rows = db.session.scalars(
+            db.select(Shift).where(Shift.date == today, Shift.trip_id == trip["id"])
+        ).all()
+    return today, trip, rows
+
+
+def route_ref(route):
+    return {"id": route.id, "name": route.name} if route else None
+
+
 # ── Buses and drivers ─────────────────────────────────────────────────────
 
 
@@ -188,29 +228,39 @@ def create_driver():
 @bp.get("/fleet")
 @admin_only
 def get_fleet():
+    """Every bus and driver, with what each does in the shift on now."""
     trips = sort_trips([t.to_dict() for t in active_trip_times()])
-    today = now().astimezone(NAIROBI).date().isoformat()
-    buses = db.session.scalars(db.select(Bus).order_by(Bus.number)).all()
-    drivers = db.session.scalars(
-        db.select(User)
-        .join(DriverProfile)
-        .where(User.role == Role.DRIVER, User.is_active.is_(True))
-        .order_by(User.name)
-    ).all()
-    # Until the schedule exists (Part 4) nobody is on a shift, and until
-    # students exist (Module 2) every bus carries 0 on each trip time.
+    today, trip, rows = shift_on_now(trips)
+    row_of_bus = {row.bus_id: row for row in rows}
+    row_of_driver = {row.driver_id: row for row in rows if row.driver_id}
+    buses = {bus.id: bus for bus in all_buses()}
+    drivers = active_drivers()
+    driver_by_id = {user.id: user for user in drivers}
+    routes = {route.id: route for route in db.session.scalars(db.select(Route))}
+
+    def bus_now(bus):
+        row = row_of_bus.get(bus.id)
+        driver = driver_by_id.get(row.driver_id) if row else None
+        return {
+            "driver": driver_json(driver) if driver else None,
+            "route": route_ref(routes.get(row.route_id)) if row else None,
+        }
+
+    def driver_now(user):
+        row = row_of_driver.get(user.id)
+        if row is None:
+            return None
+        return {"bus": buses[row.bus_id].to_dict(), "route": route_ref(routes.get(row.route_id))}
+
+    # Until students exist (Module 2) every bus carries 0 on each trip time.
     return {
-        "shift": {"date": today, "trip": current_trip(trips, now())},
+        "shift": {"date": today.isoformat(), "trip": trip},
         "trips": trips,
         "buses": [
-            {
-                **bus.to_dict(),
-                "load": {trip["id"]: 0 for trip in trips},
-                "now": {"driver": None, "route": None},
-            }
-            for bus in buses
+            {**bus.to_dict(), "load": {t["id"]: 0 for t in trips}, "now": bus_now(bus)}
+            for bus in buses.values()
         ],
-        "drivers": [{**driver_json(user), "now": None} for user in drivers],
+        "drivers": [{**driver_json(user), "now": driver_now(user)} for user in drivers],
     }
 
 
@@ -258,15 +308,27 @@ def name_taken_error(name):
 def list_routes():
     """Every route for the shift on now, with its buses, fit and stops (FR-3.10)."""
     trips = sort_trips([t.to_dict() for t in active_trip_times()])
-    trip = current_trip(trips, now())
+    today, trip, rows = shift_on_now(trips)
     shown = times_trip(trips, trip)
-    # Until the schedule exists (Part 4) no bus is on a route, so every bus
-    # is free; until students exist (Module 2) nobody rides.
-    free_buses = [b.to_dict() for b in db.session.scalars(db.select(Bus).order_by(Bus.number))]
+    buses = {bus.id: bus for bus in all_buses()}
+    drivers = {user.id: user for user in active_drivers()}
+    # A bus with no route in this shift (or no row at all) is free.
+    on_a_route = {row.bus_id for row in rows if row.route_id}
+    free_buses = [bus.to_dict() for bus in buses.values() if bus.id not in on_a_route]
+
     routes = []
     for route in db.session.scalars(db.select(Route).order_by(Route.name)):
-        on_route = []
-        seats = None
+        # Until students exist (Module 2) nobody rides.
+        on_route = [
+            {
+                "bus": buses[row.bus_id].to_dict(),
+                "driver": driver_json(drivers[row.driver_id]) if row.driver_id in drivers else None,
+                "students": 0,
+            }
+            for row in sorted(rows, key=lambda r: r.bus_id)
+            if row.route_id == route.id
+        ]
+        seats = sum(b["bus"]["seats"] for b in on_route) if on_route else None
         load = {t["id"]: 0 for t in trips}
         fit = route_fit({trip["id"]: load[trip["id"]]} if trip else {}, seats)
         stops = route.to_dict()["stops"]
@@ -287,7 +349,7 @@ def list_routes():
             }
         )
     return {
-        "shift": {"date": now().astimezone(NAIROBI).date().isoformat(), "trip": trip},
+        "shift": {"date": today.isoformat(), "trip": trip},
         "timesTrip": shown,
         "routes": routes,
         "freeBuses": free_buses,
@@ -397,3 +459,176 @@ def update_route(route_id):
     commit_route(values["name"])
     log.info("route.updated", route_id=route.id, stops=len(route.stops))
     return route.to_dict()
+
+
+# ── The schedule ──────────────────────────────────────────────────────────
+
+
+def parse_day(value, message):
+    try:
+        return date.fromisoformat(value)
+    except (TypeError, ValueError):
+        raise ApiError(404, "NOT_FOUND", message) from None
+
+
+def week_rows(week, trips, buses):
+    """Every bus's row in every shift of the week: the saved row, or an empty
+    one (no driver, no route)."""
+    saved = {
+        (row.date, row.trip_id, row.bus_id): row.to_dict()
+        for row in db.session.scalars(db.select(Shift).where(Shift.date.in_(week)))
+    }
+    return [
+        saved.get((day, trip["id"], bus.id))
+        or Shift(date=day, trip_id=trip["id"], bus_id=bus.id).to_dict()
+        for day in week
+        for trip in trips
+        for bus in buses
+    ]
+
+
+@bp.get("/schedule")
+@admin_only
+def get_schedule():
+    """A school week of shifts, and what the screen needs to check them (FR-3.11)."""
+    week_of = request.args.get("weekOf")
+    today = nairobi_today()
+    week = school_week(parse_day(week_of, "We could not find that week.") if week_of else today)
+    trips = sort_trips([t.to_dict() for t in active_trip_times()])
+    buses = all_buses()
+    _, trip, current_rows = shift_on_now(trips)
+    moment = now()
+    return {
+        "week": [day.isoformat() for day in week],
+        "today": today.isoformat(),
+        "current": {
+            "date": today.isoformat(),
+            "trip": trip,
+            "rows": [row.to_dict() for row in current_rows],
+        },
+        "trips": trips,
+        "shifts": week_rows(week, trips, buses),
+        "past": {
+            f"{day.isoformat()}-{t['id']}": is_past_shift(day, t, trips, moment)
+            for day in week
+            for t in trips
+        },
+        "buses": [bus.to_dict() for bus in buses],
+        "drivers": [
+            {"id": str(u.id), "name": u.name, "photoUrl": driver_json(u)["photoUrl"]}
+            for u in active_drivers()
+        ],
+        "routes": [route_ref(r) for r in db.session.scalars(db.select(Route).order_by(Route.name))],
+        # Students arrive in Module 2; until then nobody rides.
+        "students": [],
+    }
+
+
+def shift_trip_or_404(trip_id):
+    trip = trip_time_or_404(trip_id)
+    return trip.to_dict()
+
+
+def driver_or_none(driver_id):
+    """The active driver with this id, or None if there is no such driver."""
+    try:
+        user_id = uuid.UUID(driver_id)
+    except ValueError:
+        return None
+    user = db.session.get(User, user_id)
+    if user is None or user.role != Role.DRIVER or not user.is_active or not user.driver_profile:
+        return None
+    return user
+
+
+@bp.put("/schedule/<day>/<trip_id>")
+@admin_only
+def save_shift(day, trip_id):
+    """Replaces one shift's rows. Any shift that hasn't finished can change,
+    including the one running now; drivers and parents see it next time
+    their screen loads."""
+    trip = shift_trip_or_404(trip_id)
+    day = parse_day(day, "We could not find that shift.")
+    trips = sort_trips([t.to_dict() for t in active_trip_times()])
+    if is_past_shift(day, trip, trips, now()):
+        raise ApiError(
+            409, "SHIFT_FINISHED", "That shift has finished, so it can no longer be changed."
+        )
+    values = body(ShiftSchema)
+
+    buses = {bus.id: bus for bus in all_buses()}
+    drivers = {}
+    for row in values["rows"]:
+        if row["bus_id"] not in buses:
+            raise ApiError(404, "NOT_FOUND", "Unknown bus.")
+        if row["driver_id"]:
+            driver = driver_or_none(row["driver_id"])
+            if driver is None:
+                raise ApiError(404, "NOT_FOUND", "Unknown driver.")
+            drivers[row["driver_id"]] = driver
+        if row["route_id"] and db.session.get(Route, row["route_id"]) is None:
+            raise ApiError(404, "NOT_FOUND", "Unknown route.")
+
+    rows = [
+        {"busId": r["bus_id"], "driverId": r["driver_id"], "routeId": r["route_id"]}
+        for r in values["rows"]
+    ]
+    errors = check_shift(
+        rows,
+        trip,
+        [bus.to_dict() for bus in buses.values()],
+        [{"id": key, "name": user.name} for key, user in drivers.items()],
+        [],  # route notes need students (Module 2); they never refuse a save
+        [],
+    )["errors"]
+    if errors:
+        raise ApiError(409, "SHIFT_INVALID", next(iter(errors.values())))
+
+    db.session.execute(db.delete(Shift).where(Shift.date == day, Shift.trip_id == trip["id"]))
+    for r in values["rows"]:
+        db.session.add(
+            Shift(
+                date=day,
+                trip_id=trip["id"],
+                bus_id=r["bus_id"],
+                driver_id=drivers[r["driver_id"]].id if r["driver_id"] else None,
+                route_id=r["route_id"],
+            )
+        )
+    db.session.commit()
+    log.info("shift.saved", date=day.isoformat(), trip_id=trip["id"], rows=len(values["rows"]))
+    return "", 204
+
+
+@bp.post("/schedule/<day>/<trip_id>/copy")
+@admin_only
+def copy_shift_to_rest_of_week(day, trip_id):
+    """Copies a shift to the same trip time on the later days of its week,
+    replacing what they had. Days whose shift has finished are skipped."""
+    trip = shift_trip_or_404(trip_id)
+    day = parse_day(day, "We could not find that shift.")
+    trips = sort_trips([t.to_dict() for t in active_trip_times()])
+    moment = now()
+    later = [d for d in school_week(day) if d > day and not is_past_shift(d, trip, trips, moment)]
+
+    source = db.session.scalars(
+        db.select(Shift).where(Shift.date == day, Shift.trip_id == trip["id"])
+    ).all()
+    if later:
+        db.session.execute(
+            db.delete(Shift).where(Shift.date.in_(later), Shift.trip_id == trip["id"])
+        )
+    for to_day in later:
+        for row in source:
+            db.session.add(
+                Shift(
+                    date=to_day,
+                    trip_id=row.trip_id,
+                    bus_id=row.bus_id,
+                    driver_id=row.driver_id,
+                    route_id=row.route_id,
+                )
+            )
+    db.session.commit()
+    log.info("shift.copied", date=day.isoformat(), trip_id=trip["id"], days=len(later))
+    return jsonify([d.isoformat() for d in later])
