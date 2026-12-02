@@ -9,7 +9,7 @@ from marshmallow import ValidationError
 from test_photos import upload
 
 from app.errors import _first_messages
-from app.fleet.schemas import BusSchema, DriverSchema, RouteSchema, TripTimeSchema
+from app.fleet.schemas import BusSchema, DriverSchema, RouteSchema, ShiftSchema, TripTimeSchema
 from app.models import Run
 
 VALID = {
@@ -231,3 +231,39 @@ def test_a_stop_off_the_map_is_not_on_the_map():
     assert route_errors({"stops": [stop("Depot", "06:20", (95, 36.78))]}) == {
         "stops.0.position": "Place the stop on the map"
     }
+
+
+# ── Shifts ────────────────────────────────────────────────────────────────
+
+
+def test_a_shift_is_a_list_of_buses_with_an_optional_driver_and_route():
+    sent = {
+        "rows": [
+            {"busId": "bus-01", "driverId": "mary", "routeId": "route-lavington"},
+            {"busId": "bus-08", "driverId": None, "routeId": ""},
+            {"busId": "bus-02"},
+        ]
+    }
+    assert ShiftSchema().load(sent)["rows"] == [
+        {"bus_id": "bus-01", "driver_id": "mary", "route_id": "route-lavington"},
+        {"bus_id": "bus-08", "driver_id": None, "route_id": None},
+        {"bus_id": "bus-02", "driver_id": None, "route_id": None},
+    ]
+
+
+def test_an_empty_list_clears_the_shift():
+    assert ShiftSchema().load({"rows": []}) == {"rows": []}
+
+
+def test_each_bus_once_and_every_row_names_its_bus():
+    with pytest.raises(ValidationError) as caught:
+        ShiftSchema().load({"rows": [{"busId": "bus-01"}, {"busId": "bus-01"}]})
+    assert _first_messages(caught.value.messages) == {
+        "rows.1.busId": "Each bus can be in a shift only once"
+    }
+    with pytest.raises(ValidationError) as caught:
+        ShiftSchema().load({"rows": [{"driverId": "mary"}]})
+    assert _first_messages(caught.value.messages) == {"rows.0.busId": "Choose a bus"}
+    with pytest.raises(ValidationError) as caught:
+        ShiftSchema().load({})
+    assert _first_messages(caught.value.messages) == {"rows": "Send the shift's rows"}

@@ -281,3 +281,54 @@ class RouteSchema(StrictSchema):
 
 def _is_clock(value):
     return isinstance(value, str) and re.match(CLOCK, value) is not None
+
+
+# ── Shifts ────────────────────────────────────────────────────────────────
+
+
+def optional_id(data_key):
+    """A driver or route id, or null for none. The screen sends null; an
+    empty string means the same."""
+    return fields.String(data_key=data_key, load_default=None, allow_none=True)
+
+
+class ShiftRowSchema(StrictSchema):
+    """One bus in a shift: who drives it and which route it runs."""
+
+    bus_id = fields.String(
+        required=True,
+        data_key="busId",
+        validate=validate.Length(min=1, error="Choose a bus"),
+        error_messages={"required": "Choose a bus", "null": "Choose a bus"},
+    )
+    driver_id = optional_id("driverId")
+    route_id = optional_id("routeId")
+
+    @post_load
+    def empty_is_none(self, data, **kwargs):
+        data["driver_id"] = data.get("driver_id") or None
+        data["route_id"] = data.get("route_id") or None
+        return data
+
+
+class ShiftSchema(StrictSchema):
+    """PUT /admin/schedule/{date}/{tripId}: every bus's row in one shift.
+    The screen has no form for it, only dropdowns, so these messages are the
+    server's own. An empty list clears the shift."""
+
+    rows = fields.List(
+        fields.Nested(ShiftRowSchema),
+        required=True,
+        error_messages={"required": "Send the shift's rows", "null": "Send the shift's rows"},
+    )
+
+    @validates_schema
+    def one_row_per_bus(self, data, **kwargs):
+        seen = set()
+        errors = {}
+        for index, row in enumerate(data.get("rows", [])):
+            if row["bus_id"] in seen:
+                errors[index] = {"busId": ["Each bus can be in a shift only once"]}
+            seen.add(row["bus_id"])
+        if errors:
+            raise ValidationError({"rows": errors})
