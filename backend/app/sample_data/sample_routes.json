@@ -1,0 +1,734 @@
+{
+ "_comment": "Exported once from the front end's src/data/sample-fleet.js (SAMPLE_FLEET.routes) on 1 Dec 2026. Stops in pickup order, without the school, which the server adds.",
+ "routes": [
+  {
+   "id": "route-lavington",
+   "name": "Lavington route",
+   "schoolTime": "07:22",
+   "stops": [
+    {
+     "id": "route-lavington-s1",
+     "name": "Stop 1 · Kileleshwa Rd",
+     "landmark": "Kileleshwa Rd pickup point",
+     "time": "06:20",
+     "position": [
+      -1.274678,
+      36.790678
+     ]
+    },
+    {
+     "id": "route-lavington-s2",
+     "name": "Stop 2 · Mbaazi Ave",
+     "landmark": "Mbaazi Ave pickup point",
+     "time": "06:26",
+     "position": [
+      -1.275933,
+      36.788877
+     ]
+    },
+    {
+     "id": "route-lavington-s3",
+     "name": "Stop 3 · Hatheru Rd",
+     "landmark": "Hatheru Rd pickup point",
+     "time": "06:32",
+     "position": [
+      -1.275189,
+      36.785078
+     ]
+    },
+    {
+     "id": "route-lavington-s4",
+     "name": "Stop 4 · Muthangari Dr",
+     "landmark": "Muthangari Dr pickup point",
+     "time": "06:38",
+     "position": [
+      -1.276026,
+      36.782859
+     ]
+    },
+    {
+     "id": "route-lavington-s5",
+     "name": "Stop 5 · Gitanga Rd",
+     "landmark": "Gitanga Rd pickup point",
+     "time": "06:44",
+     "position": [
+      -1.278558,
+      36.782335
+     ]
+    },
+    {
+     "id": "route-lavington-s6",
+     "name": "Stop 6 · Lavington Green",
+     "landmark": "Lavington Green pickup point",
+     "time": "06:50",
+     "position": [
+      -1.278946,
+      36.779668
+     ]
+    },
+    {
+     "id": "route-lavington-s7",
+     "name": "Stop 7 · Hendred Rd",
+     "landmark": "Hendred Rd pickup point",
+     "time": "06:56",
+     "position": [
+      -1.277769,
+      36.775435
+     ]
+    },
+    {
+     "id": "route-lavington-s8",
+     "name": "Stop 8 · Isaac Gathanju Rd",
+     "landmark": "Isaac Gathanju Rd pickup point",
+     "time": "07:02",
+     "position": [
+      -1.277961,
+      36.772572
+     ]
+    },
+    {
+     "id": "route-lavington-s9",
+     "name": "Stop 9 · Mageta Rd",
+     "landmark": "Mageta Rd pickup point",
+     "time": "07:08",
+     "position": [
+      -1.280659,
+      36.772215
+     ]
+    }
+   ]
+  },
+  {
+   "id": "route-westlands",
+   "name": "Westlands route",
+   "schoolTime": "07:15",
+   "stops": [
+    {
+     "id": "route-westlands-s1",
+     "name": "Stop 1 · Parklands 3rd Ave",
+     "landmark": "Parklands 3rd Ave pickup point",
+     "time": "06:25",
+     "position": [
+      -1.262413,
+      36.803413
+     ]
+    },
+    {
+     "id": "route-westlands-s2",
+     "name": "Stop 2 · Westlands Rd",
+     "landmark": "Westlands Rd pickup point",
+     "time": "06:31",
+     "position": [
+      -1.266997,
+      36.800497
+     ]
+    },
+    {
+     "id": "route-westlands-s3",
+     "name": "Stop 3 · Mpaka Rd",
+     "landmark": "Mpaka Rd pickup point",
+     "time": "06:37",
+     "position": [
+      -1.268292,
+      36.794292
+     ]
+    },
+    {
+     "id": "route-westlands-s4",
+     "name": "Stop 4 · Rhapta Rd",
+     "landmark": "Rhapta Rd pickup point",
+     "time": "06:43",
+     "position": [
+      -1.27265,
+      36.79115
+     ]
+    },
+    {
+     "id": "route-westlands-s5",
+     "name": "Stop 5 · Church Rd",
+     "landmark": "Church Rd pickup point",
+     "time": "06:49",
+     "position": [
+      -1.273212,
+      36.784212
+     ]
+    },
+    {
+     "id": "route-westlands-s6",
+     "name": "Stop 6 · Waiyaki Way",
+     "landmark": "Waiyaki Way pickup point",
+     "time": "06:55",
+     "position": [
+      -1.277116,
+      36.780616
+     ]
+    },
+    {
+     "id": "route-westlands-s7",
+     "name": "Stop 7 · Riverside Dr",
+     "landmark": "Riverside Dr pickup point",
+     "time": "07:01",
+     "position": [
+      -1.276825,
+      36.772825
+     ]
+    }
+   ]
+  },
+  {
+   "id": "route-kilimani",
+   "name": "Kilimani route",
+   "schoolTime": "07:41",
+   "stops": [
+    {
+     "id": "depot",
+     "name": "Kilimani depot",
+     "landmark": null,
+     "time": "06:15",
+     "position": [
+      -1.302,
+      36.799
+     ]
+    },
+    {
+     "id": "s1",
+     "name": "Stop 1 · Kirichwa Rd",
+     "landmark": "Blue gate opposite Naivas",
+     "time": "06:24",
+     "position": [
+      -1.2998,
+      36.7962
+     ]
+    },
+    {
+     "id": "s2",
+     "name": "Stop 2 · Lenana Rd",
+     "landmark": "Opposite Kilimani Police",
+     "time": "06:31",
+     "position": [
+      -1.298,
+      36.7935
+     ]
+    },
+    {
+     "id": "s3",
+     "name": "Stop 3 · Wood Ave",
+     "landmark": "Corner with Lenana Rd, by the kiosk",
+     "time": "06:38",
+     "position": [
+      -1.2966,
+      36.7905
+     ]
+    },
+    {
+     "id": "s4",
+     "name": "Stop 4 · Chania Ave",
+     "landmark": "Outside Chania Court, gate 2",
+     "time": "06:44",
+     "position": [
+      -1.295,
+      36.788
+     ]
+    },
+    {
+     "id": "s5",
+     "name": "Stop 5 · Ring Rd Kilimani",
+     "landmark": "Bus stage next to the pharmacy",
+     "time": "06:48",
+     "position": [
+      -1.2938,
+      36.7858
+     ]
+    },
+    {
+     "id": "s6",
+     "name": "Stop 6 · Jabavu Rd",
+     "landmark": "Jabavu Court main gate",
+     "time": "06:52",
+     "position": [
+      -1.2925,
+      36.7838
+     ]
+    },
+    {
+     "id": "s7",
+     "name": "Stop 7 · Kindaruma Rd",
+     "landmark": "Opposite the Kindaruma Rd church",
+     "time": "06:53",
+     "position": [
+      -1.2915,
+      36.782
+     ]
+    },
+    {
+     "id": "s8",
+     "name": "Stop 8 · Argwings Kodhek Rd",
+     "landmark": "Green gate next to Yaya Centre parking exit",
+     "time": "06:55",
+     "position": [
+      -1.2902,
+      36.78
+     ]
+    },
+    {
+     "id": "s9",
+     "name": "Stop 9 · Muthangari Rd",
+     "landmark": "Muthangari Gardens gate",
+     "time": "07:05",
+     "position": [
+      -1.288,
+      36.7765
+     ]
+    },
+    {
+     "id": "s10",
+     "name": "Stop 10 · James Gichuru Rd",
+     "landmark": "Shell petrol station lay-by",
+     "time": "07:18",
+     "position": [
+      -1.2855,
+      36.7735
+     ]
+    },
+    {
+     "id": "s11",
+     "name": "Stop 11 · Gitanga Rd",
+     "landmark": "Gitanga Rd shopping centre",
+     "time": "07:30",
+     "position": [
+      -1.283,
+      36.7712
+     ]
+    }
+   ]
+  },
+  {
+   "id": "route-south-c",
+   "name": "South C route",
+   "schoolTime": "06:44",
+   "stops": [
+    {
+     "id": "route-south-c-s1",
+     "name": "Stop 1 · Muhoho Ave",
+     "landmark": "Muhoho Ave pickup point",
+     "time": "05:30",
+     "position": [
+      -1.319891,
+      36.826891
+     ]
+    },
+    {
+     "id": "route-south-c-s2",
+     "name": "Stop 2 · Mugoya Rd",
+     "landmark": "Mugoya Rd pickup point",
+     "time": "05:36",
+     "position": [
+      -1.316496,
+      36.821814
+     ]
+    },
+    {
+     "id": "route-south-c-s3",
+     "name": "Stop 3 · Kapiti Rd",
+     "landmark": "Kapiti Rd pickup point",
+     "time": "05:42",
+     "position": [
+      -1.313668,
+      36.817305
+     ]
+    },
+    {
+     "id": "route-south-c-s4",
+     "name": "Stop 4 · Mombasa Rd service lane",
+     "landmark": "Mombasa Rd service lane pickup point",
+     "time": "05:48",
+     "position": [
+      -1.308361,
+      36.810315
+     ]
+    },
+    {
+     "id": "route-south-c-s5",
+     "name": "Stop 5 · Bellevue",
+     "landmark": "Bellevue pickup point",
+     "time": "05:54",
+     "position": [
+      -1.304403,
+      36.804675
+     ]
+    },
+    {
+     "id": "route-south-c-s6",
+     "name": "Stop 6 · Ngong Rd Prestige",
+     "landmark": "Ngong Rd Prestige pickup point",
+     "time": "06:00",
+     "position": [
+      -1.301404,
+      36.799995
+     ]
+    },
+    {
+     "id": "route-south-c-s7",
+     "name": "Stop 7 · Adams Arcade",
+     "landmark": "Adams Arcade pickup point",
+     "time": "06:06",
+     "position": [
+      -1.296506,
+      36.793415
+     ]
+    },
+    {
+     "id": "route-south-c-s8",
+     "name": "Stop 8 · Ring Rd Kilimani",
+     "landmark": "Ring Rd Kilimani pickup point",
+     "time": "06:12",
+     "position": [
+      -1.293119,
+      36.788346
+     ]
+    },
+    {
+     "id": "route-south-c-s9",
+     "name": "Stop 9 · Lenana Rd",
+     "landmark": "Lenana Rd pickup point",
+     "time": "06:18",
+     "position": [
+      -1.291011,
+      36.784557
+     ]
+    },
+    {
+     "id": "route-south-c-s10",
+     "name": "Stop 10 · Dennis Pritt Rd",
+     "landmark": "Dennis Pritt Rd pickup point",
+     "time": "06:24",
+     "position": [
+      -1.288991,
+      36.780854
+     ]
+    },
+    {
+     "id": "route-south-c-s11",
+     "name": "Stop 11 · Valley Rd",
+     "landmark": "Valley Rd pickup point",
+     "time": "06:30",
+     "position": [
+      -1.283784,
+      36.773966
+     ]
+    }
+   ]
+  },
+  {
+   "id": "route-langata",
+   "name": "Langata route",
+   "schoolTime": "07:11",
+   "stops": [
+    {
+     "id": "route-langata-s1",
+     "name": "Stop 1 · Langata Rd",
+     "landmark": "Langata Rd pickup point",
+     "time": "06:15",
+     "position": [
+      -1.336395,
+      36.769395
+     ]
+    },
+    {
+     "id": "route-langata-s2",
+     "name": "Stop 2 · Ngei Estate gate",
+     "landmark": "Ngei Estate gate pickup point",
+     "time": "06:21",
+     "position": [
+      -1.328247,
+      36.768184
+     ]
+    },
+    {
+     "id": "route-langata-s3",
+     "name": "Stop 3 · Otiende Rd",
+     "landmark": "Otiende Rd pickup point",
+     "time": "06:27",
+     "position": [
+      -1.320832,
+      36.767707
+     ]
+    },
+    {
+     "id": "route-langata-s4",
+     "name": "Stop 4 · Mbagathi Way",
+     "landmark": "Mbagathi Way pickup point",
+     "time": "06:33",
+     "position": [
+      -1.313856,
+      36.767668
+     ]
+    },
+    {
+     "id": "route-langata-s5",
+     "name": "Stop 5 · Ngong Rd Racecourse",
+     "landmark": "Ngong Rd Racecourse pickup point",
+     "time": "06:39",
+     "position": [
+      -1.307261,
+      36.768011
+     ]
+    },
+    {
+     "id": "route-langata-s6",
+     "name": "Stop 6 · Kabarnet Rd",
+     "landmark": "Kabarnet Rd pickup point",
+     "time": "06:45",
+     "position": [
+      -1.303382,
+      36.77107
+     ]
+    },
+    {
+     "id": "route-langata-s7",
+     "name": "Stop 7 · Wood Ave",
+     "landmark": "Wood Ave pickup point",
+     "time": "06:51",
+     "position": [
+      -1.295529,
+      36.770154
+     ]
+    },
+    {
+     "id": "route-langata-s8",
+     "name": "Stop 8 · Riara Rd",
+     "landmark": "Riara Rd pickup point",
+     "time": "06:57",
+     "position": [
+      -1.285837,
+      36.767399
+     ]
+    }
+   ]
+  },
+  {
+   "id": "route-ruaka",
+   "name": "Ruaka route",
+   "schoolTime": "07:31",
+   "stops": [
+    {
+     "id": "route-ruaka-s1",
+     "name": "Stop 1 · Ruaka Town stage",
+     "landmark": "Ruaka Town stage pickup point",
+     "time": "06:05",
+     "position": [
+      -1.203801,
+      36.775801
+     ]
+    },
+    {
+     "id": "route-ruaka-s2",
+     "name": "Stop 2 · Limuru Rd Ruaka",
+     "landmark": "Limuru Rd Ruaka pickup point",
+     "time": "06:11",
+     "position": [
+      -1.209562,
+      36.775139
+     ]
+    },
+    {
+     "id": "route-ruaka-s3",
+     "name": "Stop 3 · Gachie Rd",
+     "landmark": "Gachie Rd pickup point",
+     "time": "06:17",
+     "position": [
+      -1.214782,
+      36.773936
+     ]
+    },
+    {
+     "id": "route-ruaka-s4",
+     "name": "Stop 4 · Banana Hill Rd",
+     "landmark": "Banana Hill Rd pickup point",
+     "time": "06:23",
+     "position": [
+      -1.221496,
+      36.774227
+     ]
+    },
+    {
+     "id": "route-ruaka-s5",
+     "name": "Stop 5 · Ndenderu",
+     "landmark": "Ndenderu pickup point",
+     "time": "06:29",
+     "position": [
+      -1.229761,
+      36.776068
+     ]
+    },
+    {
+     "id": "route-ruaka-s6",
+     "name": "Stop 6 · Gigiri Rd",
+     "landmark": "Gigiri Rd pickup point",
+     "time": "06:35",
+     "position": [
+      -1.233374,
+      36.773258
+     ]
+    },
+    {
+     "id": "route-ruaka-s7",
+     "name": "Stop 7 · Runda Gate",
+     "landmark": "Runda Gate pickup point",
+     "time": "06:41",
+     "position": [
+      -1.239919,
+      36.77338
+     ]
+    },
+    {
+     "id": "route-ruaka-s8",
+     "name": "Stop 8 · Peponi Rd",
+     "landmark": "Peponi Rd pickup point",
+     "time": "06:47",
+     "position": [
+      -1.243508,
+      36.770546
+     ]
+    },
+    {
+     "id": "route-ruaka-s9",
+     "name": "Stop 9 · Spring Valley Rd",
+     "landmark": "Spring Valley Rd pickup point",
+     "time": "06:53",
+     "position": [
+      -1.251108,
+      36.771723
+     ]
+    },
+    {
+     "id": "route-ruaka-s10",
+     "name": "Stop 10 · Lower Kabete Rd",
+     "landmark": "Lower Kabete Rd pickup point",
+     "time": "06:59",
+     "position": [
+      -1.255513,
+      36.769706
+     ]
+    },
+    {
+     "id": "route-ruaka-s11",
+     "name": "Stop 11 · Loresho Ridge",
+     "landmark": "Loresho Ridge pickup point",
+     "time": "07:05",
+     "position": [
+      -1.263991,
+      36.77176
+     ]
+    },
+    {
+     "id": "route-ruaka-s12",
+     "name": "Stop 12 · Kyuna Rd",
+     "landmark": "Kyuna Rd pickup point",
+     "time": "07:11",
+     "position": [
+      -1.270723,
+      36.77207
+     ]
+    },
+    {
+     "id": "route-ruaka-s13",
+     "name": "Stop 13 · James Gichuru Rd",
+     "landmark": "James Gichuru Rd pickup point",
+     "time": "07:17",
+     "position": [
+      -1.276279,
+      36.771203
+     ]
+    }
+   ]
+  },
+  {
+   "id": "route-karen",
+   "name": "Karen route",
+   "schoolTime": "07:06",
+   "stops": [
+    {
+     "id": "route-karen-s1",
+     "name": "Stop 1 · Karen Rd",
+     "landmark": "Karen Rd pickup point",
+     "time": "06:10",
+     "position": [
+      -1.321034,
+      36.712034
+     ]
+    },
+    {
+     "id": "route-karen-s2",
+     "name": "Stop 2 · Dagoretti Rd",
+     "landmark": "Dagoretti Rd pickup point",
+     "time": "06:16",
+     "position": [
+      -1.31387,
+      36.717057
+     ]
+    },
+    {
+     "id": "route-karen-s3",
+     "name": "Stop 3 · Bogani Rd",
+     "landmark": "Bogani Rd pickup point",
+     "time": "06:22",
+     "position": [
+      -1.311171,
+      36.726546
+     ]
+    },
+    {
+     "id": "route-karen-s4",
+     "name": "Stop 4 · Marula Lane",
+     "landmark": "Marula Lane pickup point",
+     "time": "06:28",
+     "position": [
+      -1.306461,
+      36.734024
+     ]
+    },
+    {
+     "id": "route-karen-s5",
+     "name": "Stop 5 · Ngong Rd Karen",
+     "landmark": "Ngong Rd Karen pickup point",
+     "time": "06:34",
+     "position": [
+      -1.300809,
+      36.740559
+     ]
+    },
+    {
+     "id": "route-karen-s6",
+     "name": "Stop 6 · Lenana School gate",
+     "landmark": "Lenana School gate pickup point",
+     "time": "06:40",
+     "position": [
+      -1.296927,
+      36.748864
+     ]
+    },
+    {
+     "id": "route-karen-s7",
+     "name": "Stop 7 · Kibera Dr",
+     "landmark": "Kibera Dr pickup point",
+     "time": "06:46",
+     "position": [
+      -1.288405,
+      36.75253
+     ]
+    },
+    {
+     "id": "route-karen-s8",
+     "name": "Stop 8 · Naivasha Rd",
+     "landmark": "Naivasha Rd pickup point",
+     "time": "06:52",
+     "position": [
+      -1.284643,
+      36.760956
+     ]
+    }
+   ]
+  }
+ ]
+}

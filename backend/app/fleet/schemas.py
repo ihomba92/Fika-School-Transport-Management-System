@@ -5,6 +5,7 @@ same sentence whether the browser or the server caught the problem.
 """
 
 import datetime
+import re
 
 from marshmallow import ValidationError, fields, post_load, validate, validates_schema
 
@@ -164,3 +165,119 @@ class DriverSchema(StrictSchema):
     def upper_case_licence(self, data, **kwargs):
         data["licence"] = data["licence"].upper()
         return data
+
+
+# ── Routes ────────────────────────────────────────────────────────────────
+
+
+def clock_field(**kwargs):
+    """A time such as 06:45 (route-schema.js: "Use a time like 06:45")."""
+    message = "Use a time like 06:45"
+    return fields.String(
+        required=True,
+        validate=validate.Regexp(CLOCK, error=message),
+        error_messages={"required": message, "null": message},
+        **kwargs,
+    )
+
+
+class Position(fields.Field):
+    """[latitude, longitude] on the map. Missing or out of range is the same
+    problem to the admin: the stop isn't on the map."""
+
+    default_error_messages = {
+        "required": "Place the stop on the map",
+        "null": "Place the stop on the map",
+    }
+
+    def _deserialize(self, value, attr, data, **kwargs):
+        try:
+            latitude, longitude = (float(n) for n in value)
+        except (TypeError, ValueError):
+            raise ValidationError(self.error_messages["required"]) from None
+        if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+            raise ValidationError(self.error_messages["required"])
+        return [latitude, longitude]
+
+
+class StopFormSchema(StrictSchema):
+    """One stop in the route form. `id` is left out for a new stop."""
+
+    id = fields.String(load_default=None)
+    name = fields.String(
+        required=True,
+        validate=[
+            validate.Length(min=2, error="Name the stop, for example the street"),
+            validate.Length(max=60, error="Keep the name under 60 characters"),
+        ],
+        error_messages={"required": "Name the stop, for example the street"},
+    )
+    landmark = fields.String(
+        load_default=None,
+        allow_none=True,
+        validate=validate.Length(max=120, error="Keep the note under 120 characters"),
+    )
+    time = clock_field()
+    position = Position(required=True)
+
+    @post_load
+    def empty_is_none(self, data, **kwargs):
+        data["id"] = data.get("id") or None
+        data["landmark"] = data.get("landmark") or None
+        return data
+
+
+class RouteSchema(StrictSchema):
+    """RouteForm (src/lib/validation/route-schema.js, FR-3.10). The school
+    isn't sent: the server adds it as the last stop."""
+
+    name = fields.String(
+        required=True,
+        validate=[
+            validate.Length(min=2, error='Name the route, for example "Kilimani route"'),
+            validate.Length(max=60, error="Keep the name under 60 characters"),
+        ],
+        error_messages={"required": 'Name the route, for example "Kilimani route"'},
+    )
+    stops = fields.List(
+        fields.Nested(StopFormSchema),
+        required=True,
+        validate=validate.Length(min=1, error="Add at least one stop"),
+        error_messages={"required": "Add at least one stop"},
+    )
+    school_time = clock_field(data_key="schoolTime")
+
+    # Runs even when other fields failed, on what was sent, so the admin sees
+    # every problem after one tap on Save (as the front end does).
+    @validates_schema(skip_on_field_errors=False, pass_original=True)
+    def times_in_order(self, data, original, **kwargs):
+        """The bus reaches each stop after the one before, and the school last."""
+        stops = original.get("stops") if isinstance(original, dict) else None
+        if not isinstance(stops, list) or not stops:
+            return
+        times = [s.get("time") if isinstance(s, dict) else None for s in stops]
+        times.append(original.get("schoolTime"))
+        errors = {}
+        for index in range(1, len(times)):
+            value, before = times[index], times[index - 1]
+            if not (_is_clock(value) and _is_clock(before)) or value > before:
+                continue
+            message = f"Make this later than {before}"
+            if index == len(times) - 1:
+                errors["schoolTime"] = [message]
+            else:
+                errors.setdefault("stops", {})[index] = {"time": [message]}
+        if errors:
+            raise ValidationError(errors)
+
+    @post_load
+    def to_table_values(self, data, **kwargs):
+        """Times as datetime.time, as the tables store them."""
+        data["school_time"] = datetime.time.fromisoformat(data["school_time"])
+        for stop in data["stops"]:
+            stop["arrives_at"] = datetime.time.fromisoformat(stop.pop("time"))
+        return data
+
+
+def _is_clock(value):
+    return isinstance(value, str) and re.match(CLOCK, value) is not None
