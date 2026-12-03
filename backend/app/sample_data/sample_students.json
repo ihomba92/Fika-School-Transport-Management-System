@@ -1,0 +1,4893 @@
+{
+ "_comment": "Exported once from the front end's src/data/sample-fleet.js (SAMPLE_FLEET.students) on 3 Dec 2026. `place` is where the child is picked up and/or dropped off, as the plan needs. Photos are left out. The sample parent's two children (wanjiku, baraka) take their places from src/data/sample-family.js, as the parent screens show them.",
+ "students": [
+  {
+   "id": "bus-01-st1",
+   "name": "Lulu Achieng",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Agnes Achieng",
+    "phone": "+254714067008"
+   },
+   "place": {
+    "address": "Kileleshwa Rd",
+    "landmark": null,
+    "position": [
+     -1.274678,
+     36.790678
+    ],
+    "stopId": "route-lavington-s1"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st2",
+   "name": "Grace Ali",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Ali",
+    "phone": "+254119422036"
+   },
+   "place": {
+    "address": "Mbaazi Ave",
+    "landmark": null,
+    "position": [
+     -1.275933,
+     36.788877
+    ],
+    "stopId": "route-lavington-s2"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st3",
+   "name": "Makena Maina",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "George Maina",
+    "phone": "+254113011851"
+   },
+   "place": {
+    "address": "Hatheru Rd",
+    "landmark": null,
+    "position": [
+     -1.275189,
+     36.785078
+    ],
+    "stopId": "route-lavington-s3"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st4",
+   "name": "Kamau Ali",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Ali",
+    "phone": "+254729673356"
+   },
+   "place": {
+    "address": "Muthangari Dr",
+    "landmark": null,
+    "position": [
+     -1.276026,
+     36.782859
+    ],
+    "stopId": "route-lavington-s4"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st5",
+   "name": "Amani Nyambura",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Agnes Nyambura",
+    "phone": "+254118309915"
+   },
+   "place": {
+    "address": "Gitanga Rd",
+    "landmark": null,
+    "position": [
+     -1.278558,
+     36.782335
+    ],
+    "stopId": "route-lavington-s5"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st6",
+   "name": "Halima Kiplagat",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "James Kiplagat",
+    "phone": "+254795992657"
+   },
+   "place": {
+    "address": "Lavington Green",
+    "landmark": null,
+    "position": [
+     -1.278946,
+     36.779668
+    ],
+    "stopId": "route-lavington-s6"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st7",
+   "name": "Mwende Chege",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Chege",
+    "phone": "+254113734065"
+   },
+   "place": {
+    "address": "Hendred Rd",
+    "landmark": null,
+    "position": [
+     -1.277769,
+     36.775435
+    ],
+    "stopId": "route-lavington-s7"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st8",
+   "name": "Juma Achieng",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Agnes Achieng",
+    "phone": "+254714849812"
+   },
+   "place": {
+    "address": "Isaac Gathanju Rd",
+    "landmark": null,
+    "position": [
+     -1.277961,
+     36.772572
+    ],
+    "stopId": "route-lavington-s8"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st9",
+   "name": "Kipchoge Kimani",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Kimani",
+    "phone": "+254748848871"
+   },
+   "place": {
+    "address": "Mageta Rd",
+    "landmark": null,
+    "position": [
+     -1.280659,
+     36.772215
+    ],
+    "stopId": "route-lavington-s9"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st10",
+   "name": "Amani Onyango",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Rose Onyango",
+    "phone": "+254117919570"
+   },
+   "place": {
+    "address": "Kileleshwa Rd",
+    "landmark": null,
+    "position": [
+     -1.274678,
+     36.790678
+    ],
+    "stopId": "route-lavington-s1"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st11",
+   "name": "Otieno Achieng",
+   "grade": "Grade 4",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Mary Achieng",
+    "phone": "+254718281616"
+   },
+   "place": {
+    "address": "Mbaazi Ave",
+    "landmark": null,
+    "position": [
+     -1.275933,
+     36.788877
+    ],
+    "stopId": "route-lavington-s2"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st12",
+   "name": "Chebet Ali",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Ali",
+    "phone": "+254112246006"
+   },
+   "place": {
+    "address": "Hatheru Rd",
+    "landmark": null,
+    "position": [
+     -1.275189,
+     36.785078
+    ],
+    "stopId": "route-lavington-s3"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st13",
+   "name": "Fatuma Njoroge",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Njoroge",
+    "phone": "+254705518366"
+   },
+   "place": {
+    "address": "Muthangari Dr",
+    "landmark": null,
+    "position": [
+     -1.276026,
+     36.782859
+    ],
+    "stopId": "route-lavington-s4"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st14",
+   "name": "Grace Mutua",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Mutua",
+    "phone": "+254709008651"
+   },
+   "place": {
+    "address": "Gitanga Rd",
+    "landmark": null,
+    "position": [
+     -1.278558,
+     36.782335
+    ],
+    "stopId": "route-lavington-s5"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st15",
+   "name": "Kamau Odhiambo",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Rose Odhiambo",
+    "phone": "+254747490846"
+   },
+   "place": {
+    "address": "Lavington Green",
+    "landmark": null,
+    "position": [
+     -1.278946,
+     36.779668
+    ],
+    "stopId": "route-lavington-s6"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st16",
+   "name": "Grace Odhiambo",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Paul Odhiambo",
+    "phone": "+254111384106"
+   },
+   "place": {
+    "address": "Hendred Rd",
+    "landmark": null,
+    "position": [
+     -1.277769,
+     36.775435
+    ],
+    "stopId": "route-lavington-s7"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st17",
+   "name": "Fatuma Kiprono",
+   "grade": "Grade 1",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Kiprono",
+    "phone": "+254110879778"
+   },
+   "place": {
+    "address": "Isaac Gathanju Rd",
+    "landmark": null,
+    "position": [
+     -1.277961,
+     36.772572
+    ],
+    "stopId": "route-lavington-s8"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st18",
+   "name": "Said Kiplagat",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Kiplagat",
+    "phone": "+254745808774"
+   },
+   "place": {
+    "address": "Mageta Rd",
+    "landmark": null,
+    "position": [
+     -1.280659,
+     36.772215
+    ],
+    "stopId": "route-lavington-s9"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st19",
+   "name": "Makena Nyambura",
+   "grade": "Grade 6",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Nyambura",
+    "phone": "+254703363185"
+   },
+   "place": {
+    "address": "Kileleshwa Rd",
+    "landmark": null,
+    "position": [
+     -1.274678,
+     36.790678
+    ],
+    "stopId": "route-lavington-s1"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st20",
+   "name": "Fatuma Wambui",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Paul Wambui",
+    "phone": "+254724602984"
+   },
+   "place": {
+    "address": "Mbaazi Ave",
+    "landmark": null,
+    "position": [
+     -1.275933,
+     36.788877
+    ],
+    "stopId": "route-lavington-s2"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st21",
+   "name": "Zuri Wekesa",
+   "grade": "Grade 6",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Wekesa",
+    "phone": "+254702182878"
+   },
+   "place": {
+    "address": "Hatheru Rd",
+    "landmark": null,
+    "position": [
+     -1.275189,
+     36.785078
+    ],
+    "stopId": "route-lavington-s3"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st22",
+   "name": "Kioko Waweru",
+   "grade": "PP2",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Waweru",
+    "phone": "+254729910198"
+   },
+   "place": {
+    "address": "Muthangari Dr",
+    "landmark": null,
+    "position": [
+     -1.276026,
+     36.782859
+    ],
+    "stopId": "route-lavington-s4"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st23",
+   "name": "Otieno Kimani",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Samuel Kimani",
+    "phone": "+254797582823"
+   },
+   "place": {
+    "address": "Gitanga Rd",
+    "landmark": null,
+    "position": [
+     -1.278558,
+     36.782335
+    ],
+    "stopId": "route-lavington-s5"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st24",
+   "name": "Chebet Wekesa",
+   "grade": "Grade 2",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Paul Wekesa",
+    "phone": "+254700128254"
+   },
+   "place": {
+    "address": "Lavington Green",
+    "landmark": null,
+    "position": [
+     -1.278946,
+     36.779668
+    ],
+    "stopId": "route-lavington-s6"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st25",
+   "name": "Makena Njoroge",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Njoroge",
+    "phone": "+254703792762"
+   },
+   "place": {
+    "address": "Hendred Rd",
+    "landmark": null,
+    "position": [
+     -1.277769,
+     36.775435
+    ],
+    "stopId": "route-lavington-s7"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st26",
+   "name": "Otieno Kariuki",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Kariuki",
+    "phone": "+254113939587"
+   },
+   "place": {
+    "address": "Isaac Gathanju Rd",
+    "landmark": null,
+    "position": [
+     -1.277961,
+     36.772572
+    ],
+    "stopId": "route-lavington-s8"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st27",
+   "name": "Mwende Wambui",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "George Wambui",
+    "phone": "+254717398622"
+   },
+   "place": {
+    "address": "Mageta Rd",
+    "landmark": null,
+    "position": [
+     -1.280659,
+     36.772215
+    ],
+    "stopId": "route-lavington-s9"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st28",
+   "name": "Zuri Omondi",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Paul Omondi",
+    "phone": "+254115068267"
+   },
+   "place": {
+    "address": "Kileleshwa Rd",
+    "landmark": null,
+    "position": [
+     -1.274678,
+     36.790678
+    ],
+    "stopId": "route-lavington-s1"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st29",
+   "name": "Kioko Abdi",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Abdi",
+    "phone": "+254727432815"
+   },
+   "place": {
+    "address": "Mbaazi Ave",
+    "landmark": null,
+    "position": [
+     -1.275933,
+     36.788877
+    ],
+    "stopId": "route-lavington-s2"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st30",
+   "name": "Rehema Waweru",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Waweru",
+    "phone": "+254115811195"
+   },
+   "place": {
+    "address": "Hatheru Rd",
+    "landmark": null,
+    "position": [
+     -1.275189,
+     36.785078
+    ],
+    "stopId": "route-lavington-s3"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st31",
+   "name": "Nyokabi Kiprono",
+   "grade": "Grade 1",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Kiprono",
+    "phone": "+254791336654"
+   },
+   "place": {
+    "address": "Muthangari Dr",
+    "landmark": null,
+    "position": [
+     -1.276026,
+     36.782859
+    ],
+    "stopId": "route-lavington-s4"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-01-st32",
+   "name": "Wairimu Njoroge",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Agnes Njoroge",
+    "phone": "+254798632576"
+   },
+   "place": {
+    "address": "Gitanga Rd",
+    "landmark": null,
+    "position": [
+     -1.278558,
+     36.782335
+    ],
+    "stopId": "route-lavington-s5"
+   },
+   "morningRouteId": "route-lavington",
+   "morningBusId": "bus-01",
+   "eveningRouteId": "route-lavington",
+   "eveningBusId": "bus-01",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st1",
+   "name": "Juma Abdi",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Lucy Abdi",
+    "phone": "+254119354838"
+   },
+   "place": {
+    "address": "Parklands 3rd Ave",
+    "landmark": null,
+    "position": [
+     -1.262413,
+     36.803413
+    ],
+    "stopId": "route-westlands-s1"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st2",
+   "name": "Halima Waweru",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Mary Waweru",
+    "phone": "+254705598069"
+   },
+   "place": {
+    "address": "Westlands Rd",
+    "landmark": null,
+    "position": [
+     -1.266997,
+     36.800497
+    ],
+    "stopId": "route-westlands-s2"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st3",
+   "name": "Dalia Onyango",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Paul Onyango",
+    "phone": "+254115692534"
+   },
+   "place": {
+    "address": "Mpaka Rd",
+    "landmark": null,
+    "position": [
+     -1.268292,
+     36.794292
+    ],
+    "stopId": "route-westlands-s3"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st4",
+   "name": "Eric Odhiambo",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Samuel Odhiambo",
+    "phone": "+254118184478"
+   },
+   "place": {
+    "address": "Rhapta Rd",
+    "landmark": null,
+    "position": [
+     -1.27265,
+     36.79115
+    ],
+    "stopId": "route-westlands-s4"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st5",
+   "name": "Imani Odhiambo",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Odhiambo",
+    "phone": "+254721912421"
+   },
+   "place": {
+    "address": "Church Rd",
+    "landmark": null,
+    "position": [
+     -1.273212,
+     36.784212
+    ],
+    "stopId": "route-westlands-s5"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st6",
+   "name": "Chebet Barasa",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Samuel Barasa",
+    "phone": "+254712584301"
+   },
+   "place": {
+    "address": "Waiyaki Way",
+    "landmark": null,
+    "position": [
+     -1.277116,
+     36.780616
+    ],
+    "stopId": "route-westlands-s6"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st7",
+   "name": "Baraka Gitau",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "George Gitau",
+    "phone": "+254711084261"
+   },
+   "place": {
+    "address": "Riverside Dr",
+    "landmark": null,
+    "position": [
+     -1.276825,
+     36.772825
+    ],
+    "stopId": "route-westlands-s7"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st8",
+   "name": "Otieno Wambui",
+   "grade": "PP1",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Wambui",
+    "phone": "+254798843164"
+   },
+   "place": {
+    "address": "Parklands 3rd Ave",
+    "landmark": null,
+    "position": [
+     -1.262413,
+     36.803413
+    ],
+    "stopId": "route-westlands-s1"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st9",
+   "name": "Eric Omondi",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Joseph Omondi",
+    "phone": "+254706821854"
+   },
+   "place": {
+    "address": "Westlands Rd",
+    "landmark": null,
+    "position": [
+     -1.266997,
+     36.800497
+    ],
+    "stopId": "route-westlands-s2"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st10",
+   "name": "Pendo Ali",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Mary Ali",
+    "phone": "+254113874782"
+   },
+   "place": {
+    "address": "Mpaka Rd",
+    "landmark": null,
+    "position": [
+     -1.268292,
+     36.794292
+    ],
+    "stopId": "route-westlands-s3"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st11",
+   "name": "Hassan Wambui",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Lucy Wambui",
+    "phone": "+254741549673"
+   },
+   "place": {
+    "address": "Rhapta Rd",
+    "landmark": null,
+    "position": [
+     -1.27265,
+     36.79115
+    ],
+    "stopId": "route-westlands-s4"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st12",
+   "name": "Makena Wambui",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Wambui",
+    "phone": "+254113398435"
+   },
+   "place": {
+    "address": "Church Rd",
+    "landmark": null,
+    "position": [
+     -1.273212,
+     36.784212
+    ],
+    "stopId": "route-westlands-s5"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st13",
+   "name": "Makena Barasa",
+   "grade": "Grade 6",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Barasa",
+    "phone": "+254793266339"
+   },
+   "place": {
+    "address": "Waiyaki Way",
+    "landmark": null,
+    "position": [
+     -1.277116,
+     36.780616
+    ],
+    "stopId": "route-westlands-s6"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st14",
+   "name": "Jabali Gitau",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Gitau",
+    "phone": "+254728497806"
+   },
+   "place": {
+    "address": "Riverside Dr",
+    "landmark": null,
+    "position": [
+     -1.276825,
+     36.772825
+    ],
+    "stopId": "route-westlands-s7"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st15",
+   "name": "Baraka Maina",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Lucy Maina",
+    "phone": "+254715163624"
+   },
+   "place": {
+    "address": "Parklands 3rd Ave",
+    "landmark": null,
+    "position": [
+     -1.262413,
+     36.803413
+    ],
+    "stopId": "route-westlands-s1"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st16",
+   "name": "Hassan Maina",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Maina",
+    "phone": "+254720432392"
+   },
+   "place": {
+    "address": "Westlands Rd",
+    "landmark": null,
+    "position": [
+     -1.266997,
+     36.800497
+    ],
+    "stopId": "route-westlands-s2"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st17",
+   "name": "Akinyi Kariuki",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Paul Kariuki",
+    "phone": "+254119415568"
+   },
+   "place": {
+    "address": "Mpaka Rd",
+    "landmark": null,
+    "position": [
+     -1.268292,
+     36.794292
+    ],
+    "stopId": "route-westlands-s3"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st18",
+   "name": "Fatuma Kariuki",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Kariuki",
+    "phone": "+254790872962"
+   },
+   "place": {
+    "address": "Rhapta Rd",
+    "landmark": null,
+    "position": [
+     -1.27265,
+     36.79115
+    ],
+    "stopId": "route-westlands-s4"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st19",
+   "name": "Nia Gitau",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Gitau",
+    "phone": "+254744618242"
+   },
+   "place": {
+    "address": "Church Rd",
+    "landmark": null,
+    "position": [
+     -1.273212,
+     36.784212
+    ],
+    "stopId": "route-westlands-s5"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st20",
+   "name": "Makena Waweru",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Waweru",
+    "phone": "+254720837318"
+   },
+   "place": {
+    "address": "Waiyaki Way",
+    "landmark": null,
+    "position": [
+     -1.277116,
+     36.780616
+    ],
+    "stopId": "route-westlands-s6"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st21",
+   "name": "Pendo Barasa",
+   "grade": "Grade 8",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Barasa",
+    "phone": "+254708413159"
+   },
+   "place": {
+    "address": "Riverside Dr",
+    "landmark": null,
+    "position": [
+     -1.276825,
+     36.772825
+    ],
+    "stopId": "route-westlands-s7"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st22",
+   "name": "Makena Odhiambo",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Odhiambo",
+    "phone": "+254718838534"
+   },
+   "place": {
+    "address": "Parklands 3rd Ave",
+    "landmark": null,
+    "position": [
+     -1.262413,
+     36.803413
+    ],
+    "stopId": "route-westlands-s1"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st23",
+   "name": "Jabali Kiprono",
+   "grade": "Grade 3",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Kiprono",
+    "phone": "+254747920348"
+   },
+   "place": {
+    "address": "Westlands Rd",
+    "landmark": null,
+    "position": [
+     -1.266997,
+     36.800497
+    ],
+    "stopId": "route-westlands-s2"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st24",
+   "name": "Grace Njoroge",
+   "grade": "Grade 3",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Njoroge",
+    "phone": "+254119526903"
+   },
+   "place": {
+    "address": "Mpaka Rd",
+    "landmark": null,
+    "position": [
+     -1.268292,
+     36.794292
+    ],
+    "stopId": "route-westlands-s3"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st25",
+   "name": "Juma Njoroge",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Njoroge",
+    "phone": "+254711868467"
+   },
+   "place": {
+    "address": "Rhapta Rd",
+    "landmark": null,
+    "position": [
+     -1.27265,
+     36.79115
+    ],
+    "stopId": "route-westlands-s4"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-02-st26",
+   "name": "Makena Chege",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Joseph Chege",
+    "phone": "+254795102842"
+   },
+   "place": {
+    "address": "Church Rd",
+    "landmark": null,
+    "position": [
+     -1.273212,
+     36.784212
+    ],
+    "stopId": "route-westlands-s5"
+   },
+   "morningRouteId": "route-westlands",
+   "morningBusId": "bus-02",
+   "eveningRouteId": "route-westlands",
+   "eveningBusId": "bus-02",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "achieng",
+   "name": "Achieng Otieno",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Mary Otieno",
+    "phone": "+254722301145"
+   },
+   "place": {
+    "address": "Kirichwa Rd",
+    "landmark": null,
+    "position": [
+     -1.2998,
+     36.7962
+    ],
+    "stopId": "s1"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "kevin",
+   "name": "Kevin Kamau",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Paul Kamau",
+    "phone": "+254733480912"
+   },
+   "place": {
+    "address": "Kirichwa Rd",
+    "landmark": null,
+    "position": [
+     -1.2998,
+     36.7962
+    ],
+    "stopId": "s1"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "zawadi",
+   "name": "Zawadi Hassan",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Amina Hassan",
+    "phone": "+254712667205"
+   },
+   "place": {
+    "address": "Lenana Rd",
+    "landmark": null,
+    "position": [
+     -1.298,
+     36.7935
+    ],
+    "stopId": "s2"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "mercy",
+   "name": "Mercy Wambui",
+   "grade": "Grade 6",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Grace Wambui",
+    "phone": "+254701228843"
+   },
+   "place": {
+    "address": "Wood Ave",
+    "landmark": null,
+    "position": [
+     -1.2966,
+     36.7905
+    ],
+    "stopId": "s3"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "tevin",
+   "name": "Tevin Mutua",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "John Mutua",
+    "phone": "+254720554318"
+   },
+   "place": {
+    "address": "Wood Ave",
+    "landmark": null,
+    "position": [
+     -1.2966,
+     36.7905
+    ],
+    "stopId": "s3"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "ian",
+   "name": "Ian Kiprop",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Kiprop",
+    "phone": "+254115902437"
+   },
+   "place": {
+    "address": "Chania Ave",
+    "landmark": null,
+    "position": [
+     -1.295,
+     36.788
+    ],
+    "stopId": "s4"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "faith",
+   "name": "Faith Njeri",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Lucy Njeri",
+    "phone": "+254726781054"
+   },
+   "place": {
+    "address": "Ring Rd Kilimani",
+    "landmark": null,
+    "position": [
+     -1.2938,
+     36.7858
+    ],
+    "stopId": "s5"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "daniel",
+   "name": "Daniel Ochieng",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Rose Ochieng",
+    "phone": "+254740318826"
+   },
+   "place": {
+    "address": "Ring Rd Kilimani",
+    "landmark": null,
+    "position": [
+     -1.2938,
+     36.7858
+    ],
+    "stopId": "s5"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "neema",
+   "name": "Neema Mollel",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Joseph Mollel",
+    "phone": "+254711876240"
+   },
+   "place": {
+    "address": "Jabavu Rd",
+    "landmark": null,
+    "position": [
+     -1.2925,
+     36.7838
+    ],
+    "stopId": "s6"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "liam",
+   "name": "Liam Karanja",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Karanja",
+    "phone": "+254723095671"
+   },
+   "place": {
+    "address": "Kindaruma Rd",
+    "landmark": null,
+    "position": [
+     -1.2915,
+     36.782
+    ],
+    "stopId": "s7"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "brian",
+   "name": "Brian Ouma",
+   "grade": "Grade 6",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Tom Ouma",
+    "phone": "+254734612290"
+   },
+   "place": {
+    "address": "Argwings Kodhek Rd",
+    "landmark": null,
+    "position": [
+     -1.2902,
+     36.78
+    ],
+    "stopId": "s8"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "wanjiku",
+   "name": "Wanjiku Mwangi",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Jane Mwangi",
+    "phone": "+254722118340"
+   },
+   "place": {
+    "address": "Argwings Kodhek Rd, Kilimani, Nairobi",
+    "landmark": "Green gate next to Yaya Centre parking exit",
+    "position": [
+     -1.2902,
+     36.78
+    ],
+    "stopId": "s8"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "baraka",
+   "name": "Baraka Mwangi",
+   "grade": "Grade 1",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Jane Mwangi",
+    "phone": "+254722118340"
+   },
+   "place": {
+    "address": "Argwings Kodhek Rd, Kilimani, Nairobi",
+    "landmark": "Green gate next to Yaya Centre parking exit",
+    "position": [
+     -1.2902,
+     36.78
+    ],
+    "stopId": "s8"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "imani",
+   "name": "Imani Wekesa",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Wekesa",
+    "phone": "+254708443519"
+   },
+   "place": {
+    "address": "Muthangari Rd",
+    "landmark": null,
+    "position": [
+     -1.288,
+     36.7765
+    ],
+    "stopId": "s9"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "sharon",
+   "name": "Sharon Chebet",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Chebet",
+    "phone": "+254729350784"
+   },
+   "place": {
+    "address": "James Gichuru Rd",
+    "landmark": null,
+    "position": [
+     -1.2855,
+     36.7735
+    ],
+    "stopId": "s10"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "elvis",
+   "name": "Elvis Omondi",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Susan Omondi",
+    "phone": "+254102774360"
+   },
+   "place": {
+    "address": "James Gichuru Rd",
+    "landmark": null,
+    "position": [
+     -1.2855,
+     36.7735
+    ],
+    "stopId": "s10"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "pendo",
+   "name": "Pendo Atieno",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Beatrice Atieno",
+    "phone": "+254745219038"
+   },
+   "place": {
+    "address": "Gitanga Rd",
+    "landmark": null,
+    "position": [
+     -1.283,
+     36.7712
+    ],
+    "stopId": "s11"
+   },
+   "morningRouteId": "route-kilimani",
+   "morningBusId": "bus-03",
+   "eveningRouteId": "route-kilimani",
+   "eveningBusId": "bus-03",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st1",
+   "name": "Baraka Onyango",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Agnes Onyango",
+    "phone": "+254111161398"
+   },
+   "place": {
+    "address": "Muhoho Ave",
+    "landmark": null,
+    "position": [
+     -1.319891,
+     36.826891
+    ],
+    "stopId": "route-south-c-s1"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st2",
+   "name": "Makena Mutua",
+   "grade": "Grade 3",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Rose Mutua",
+    "phone": "+254744789153"
+   },
+   "place": {
+    "address": "Mugoya Rd",
+    "landmark": null,
+    "position": [
+     -1.316496,
+     36.821814
+    ],
+    "stopId": "route-south-c-s2"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st3",
+   "name": "Tumaini Maina",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Maina",
+    "phone": "+254726398655"
+   },
+   "place": {
+    "address": "Kapiti Rd",
+    "landmark": null,
+    "position": [
+     -1.313668,
+     36.817305
+    ],
+    "stopId": "route-south-c-s3"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st4",
+   "name": "Mwende Wambui",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Wambui",
+    "phone": "+254796926486"
+   },
+   "place": {
+    "address": "Mombasa Rd service lane",
+    "landmark": null,
+    "position": [
+     -1.308361,
+     36.810315
+    ],
+    "stopId": "route-south-c-s4"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st5",
+   "name": "Wanjiru Achieng",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Achieng",
+    "phone": "+254790668177"
+   },
+   "place": {
+    "address": "Bellevue",
+    "landmark": null,
+    "position": [
+     -1.304403,
+     36.804675
+    ],
+    "stopId": "route-south-c-s5"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st6",
+   "name": "Imani Wambui",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Wambui",
+    "phone": "+254794186839"
+   },
+   "place": {
+    "address": "Ngong Rd Prestige",
+    "landmark": null,
+    "position": [
+     -1.301404,
+     36.799995
+    ],
+    "stopId": "route-south-c-s6"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st7",
+   "name": "Lulu Waweru",
+   "grade": "Grade 4",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Waweru",
+    "phone": "+254794024732"
+   },
+   "place": {
+    "address": "Adams Arcade",
+    "landmark": null,
+    "position": [
+     -1.296506,
+     36.793415
+    ],
+    "stopId": "route-south-c-s7"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st8",
+   "name": "Zuri Kariuki",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "James Kariuki",
+    "phone": "+254117223023"
+   },
+   "place": {
+    "address": "Ring Rd Kilimani",
+    "landmark": null,
+    "position": [
+     -1.293119,
+     36.788346
+    ],
+    "stopId": "route-south-c-s8"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st9",
+   "name": "Juma Wekesa",
+   "grade": "Grade 1",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Wekesa",
+    "phone": "+254719099163"
+   },
+   "place": {
+    "address": "Lenana Rd",
+    "landmark": null,
+    "position": [
+     -1.291011,
+     36.784557
+    ],
+    "stopId": "route-south-c-s9"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st10",
+   "name": "Lulu Abdi",
+   "grade": "PP2",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Paul Abdi",
+    "phone": "+254742843752"
+   },
+   "place": {
+    "address": "Dennis Pritt Rd",
+    "landmark": null,
+    "position": [
+     -1.288991,
+     36.780854
+    ],
+    "stopId": "route-south-c-s10"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st11",
+   "name": "Juma Gitau",
+   "grade": "Grade 6",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Gitau",
+    "phone": "+254707876729"
+   },
+   "place": {
+    "address": "Valley Rd",
+    "landmark": null,
+    "position": [
+     -1.283784,
+     36.773966
+    ],
+    "stopId": "route-south-c-s11"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st12",
+   "name": "Makena Gitau",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Lucy Gitau",
+    "phone": "+254702136651"
+   },
+   "place": {
+    "address": "Muhoho Ave",
+    "landmark": null,
+    "position": [
+     -1.319891,
+     36.826891
+    ],
+    "stopId": "route-south-c-s1"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st13",
+   "name": "Wairimu Kiplagat",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Kiplagat",
+    "phone": "+254727091105"
+   },
+   "place": {
+    "address": "Mugoya Rd",
+    "landmark": null,
+    "position": [
+     -1.316496,
+     36.821814
+    ],
+    "stopId": "route-south-c-s2"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st14",
+   "name": "Grace Maina",
+   "grade": "Grade 9",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "George Maina",
+    "phone": "+254713756773"
+   },
+   "place": {
+    "address": "Kapiti Rd",
+    "landmark": null,
+    "position": [
+     -1.313668,
+     36.817305
+    ],
+    "stopId": "route-south-c-s3"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st15",
+   "name": "Kioko Wambui",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Wambui",
+    "phone": "+254740759628"
+   },
+   "place": {
+    "address": "Mombasa Rd service lane",
+    "landmark": null,
+    "position": [
+     -1.308361,
+     36.810315
+    ],
+    "stopId": "route-south-c-s4"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st16",
+   "name": "Hassan Gitau",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Gitau",
+    "phone": "+254741989560"
+   },
+   "place": {
+    "address": "Bellevue",
+    "landmark": null,
+    "position": [
+     -1.304403,
+     36.804675
+    ],
+    "stopId": "route-south-c-s5"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st17",
+   "name": "Eric Kariuki",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Kariuki",
+    "phone": "+254709875120"
+   },
+   "place": {
+    "address": "Ngong Rd Prestige",
+    "landmark": null,
+    "position": [
+     -1.301404,
+     36.799995
+    ],
+    "stopId": "route-south-c-s6"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st18",
+   "name": "Njoroge Chege",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "George Chege",
+    "phone": "+254726079173"
+   },
+   "place": {
+    "address": "Adams Arcade",
+    "landmark": null,
+    "position": [
+     -1.296506,
+     36.793415
+    ],
+    "stopId": "route-south-c-s7"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st19",
+   "name": "Zuri Onyango",
+   "grade": "Grade 6",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Onyango",
+    "phone": "+254745946861"
+   },
+   "place": {
+    "address": "Ring Rd Kilimani",
+    "landmark": null,
+    "position": [
+     -1.293119,
+     36.788346
+    ],
+    "stopId": "route-south-c-s8"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st20",
+   "name": "Njoroge Nyambura",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "James Nyambura",
+    "phone": "+254744341260"
+   },
+   "place": {
+    "address": "Lenana Rd",
+    "landmark": null,
+    "position": [
+     -1.291011,
+     36.784557
+    ],
+    "stopId": "route-south-c-s9"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st21",
+   "name": "Eric Barasa",
+   "grade": "Grade 3",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "James Barasa",
+    "phone": "+254716531302"
+   },
+   "place": {
+    "address": "Dennis Pritt Rd",
+    "landmark": null,
+    "position": [
+     -1.288991,
+     36.780854
+    ],
+    "stopId": "route-south-c-s10"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st22",
+   "name": "Pendo Kiprono",
+   "grade": "Grade 2",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Kiprono",
+    "phone": "+254117390179"
+   },
+   "place": {
+    "address": "Valley Rd",
+    "landmark": null,
+    "position": [
+     -1.283784,
+     36.773966
+    ],
+    "stopId": "route-south-c-s11"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st23",
+   "name": "Hassan Kiplagat",
+   "grade": "Grade 6",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Paul Kiplagat",
+    "phone": "+254727505926"
+   },
+   "place": {
+    "address": "Muhoho Ave",
+    "landmark": null,
+    "position": [
+     -1.319891,
+     36.826891
+    ],
+    "stopId": "route-south-c-s1"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st24",
+   "name": "Kamau Kiplagat",
+   "grade": "Grade 8",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Agnes Kiplagat",
+    "phone": "+254791953557"
+   },
+   "place": {
+    "address": "Mugoya Rd",
+    "landmark": null,
+    "position": [
+     -1.316496,
+     36.821814
+    ],
+    "stopId": "route-south-c-s2"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st25",
+   "name": "Rehema Achieng",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Mary Achieng",
+    "phone": "+254722973794"
+   },
+   "place": {
+    "address": "Kapiti Rd",
+    "landmark": null,
+    "position": [
+     -1.313668,
+     36.817305
+    ],
+    "stopId": "route-south-c-s3"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st26",
+   "name": "Said Odhiambo",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "George Odhiambo",
+    "phone": "+254792097563"
+   },
+   "place": {
+    "address": "Mombasa Rd service lane",
+    "landmark": null,
+    "position": [
+     -1.308361,
+     36.810315
+    ],
+    "stopId": "route-south-c-s4"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st27",
+   "name": "Juma Omondi",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Omondi",
+    "phone": "+254793306440"
+   },
+   "place": {
+    "address": "Bellevue",
+    "landmark": null,
+    "position": [
+     -1.304403,
+     36.804675
+    ],
+    "stopId": "route-south-c-s5"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st28",
+   "name": "Juma Abdi",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Abdi",
+    "phone": "+254796952038"
+   },
+   "place": {
+    "address": "Ngong Rd Prestige",
+    "landmark": null,
+    "position": [
+     -1.301404,
+     36.799995
+    ],
+    "stopId": "route-south-c-s6"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-04-st29",
+   "name": "Grace Wambui",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Wambui",
+    "phone": "+254713971148"
+   },
+   "place": {
+    "address": "Adams Arcade",
+    "landmark": null,
+    "position": [
+     -1.296506,
+     36.793415
+    ],
+    "stopId": "route-south-c-s7"
+   },
+   "morningRouteId": "route-south-c",
+   "morningBusId": "bus-04",
+   "eveningRouteId": "route-south-c",
+   "eveningBusId": "bus-04",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st1",
+   "name": "Amani Wambui",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Wambui",
+    "phone": "+254793114118"
+   },
+   "place": {
+    "address": "Langata Rd",
+    "landmark": null,
+    "position": [
+     -1.336395,
+     36.769395
+    ],
+    "stopId": "route-langata-s1"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st2",
+   "name": "Nyokabi Barasa",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Barasa",
+    "phone": "+254798872155"
+   },
+   "place": {
+    "address": "Ngei Estate gate",
+    "landmark": null,
+    "position": [
+     -1.328247,
+     36.768184
+    ],
+    "stopId": "route-langata-s2"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st3",
+   "name": "Grace Kariuki",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Kariuki",
+    "phone": "+254114184557"
+   },
+   "place": {
+    "address": "Otiende Rd",
+    "landmark": null,
+    "position": [
+     -1.320832,
+     36.767707
+    ],
+    "stopId": "route-langata-s3"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st4",
+   "name": "Tumaini Kimani",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Kimani",
+    "phone": "+254113899135"
+   },
+   "place": {
+    "address": "Mbagathi Way",
+    "landmark": null,
+    "position": [
+     -1.313856,
+     36.767668
+    ],
+    "stopId": "route-langata-s4"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st5",
+   "name": "Zuri Mutua",
+   "grade": "Grade 6",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Mutua",
+    "phone": "+254748370461"
+   },
+   "place": {
+    "address": "Ngong Rd Racecourse",
+    "landmark": null,
+    "position": [
+     -1.307261,
+     36.768011
+    ],
+    "stopId": "route-langata-s5"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st6",
+   "name": "Dalia Nyambura",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Nyambura",
+    "phone": "+254115696863"
+   },
+   "place": {
+    "address": "Kabarnet Rd",
+    "landmark": null,
+    "position": [
+     -1.303382,
+     36.77107
+    ],
+    "stopId": "route-langata-s6"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st7",
+   "name": "Grace Onyango",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Joseph Onyango",
+    "phone": "+254714057350"
+   },
+   "place": {
+    "address": "Wood Ave",
+    "landmark": null,
+    "position": [
+     -1.295529,
+     36.770154
+    ],
+    "stopId": "route-langata-s7"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st8",
+   "name": "Makena Ali",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Ali",
+    "phone": "+254726242601"
+   },
+   "place": {
+    "address": "Riara Rd",
+    "landmark": null,
+    "position": [
+     -1.285837,
+     36.767399
+    ],
+    "stopId": "route-langata-s8"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st9",
+   "name": "Lulu Odhiambo",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Odhiambo",
+    "phone": "+254701889452"
+   },
+   "place": {
+    "address": "Langata Rd",
+    "landmark": null,
+    "position": [
+     -1.336395,
+     36.769395
+    ],
+    "stopId": "route-langata-s1"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st10",
+   "name": "Said Chege",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Chege",
+    "phone": "+254748761959"
+   },
+   "place": {
+    "address": "Ngei Estate gate",
+    "landmark": null,
+    "position": [
+     -1.328247,
+     36.768184
+    ],
+    "stopId": "route-langata-s2"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st11",
+   "name": "Makena Achieng",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "George Achieng",
+    "phone": "+254725772313"
+   },
+   "place": {
+    "address": "Otiende Rd",
+    "landmark": null,
+    "position": [
+     -1.320832,
+     36.767707
+    ],
+    "stopId": "route-langata-s3"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st12",
+   "name": "Pendo Achieng",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Lucy Achieng",
+    "phone": "+254745499907"
+   },
+   "place": {
+    "address": "Mbagathi Way",
+    "landmark": null,
+    "position": [
+     -1.313856,
+     36.767668
+    ],
+    "stopId": "route-langata-s4"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st13",
+   "name": "Kamau Wambui",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Wambui",
+    "phone": "+254114669061"
+   },
+   "place": {
+    "address": "Ngong Rd Racecourse",
+    "landmark": null,
+    "position": [
+     -1.307261,
+     36.768011
+    ],
+    "stopId": "route-langata-s5"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st14",
+   "name": "Njoroge Ali",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Ali",
+    "phone": "+254712417754"
+   },
+   "place": {
+    "address": "Kabarnet Rd",
+    "landmark": null,
+    "position": [
+     -1.303382,
+     36.77107
+    ],
+    "stopId": "route-langata-s6"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st15",
+   "name": "Akinyi Kiplagat",
+   "grade": "Grade 3",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Kiplagat",
+    "phone": "+254116949716"
+   },
+   "place": {
+    "address": "Wood Ave",
+    "landmark": null,
+    "position": [
+     -1.295529,
+     36.770154
+    ],
+    "stopId": "route-langata-s7"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st16",
+   "name": "Rehema Ali",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Samuel Ali",
+    "phone": "+254706295633"
+   },
+   "place": {
+    "address": "Riara Rd",
+    "landmark": null,
+    "position": [
+     -1.285837,
+     36.767399
+    ],
+    "stopId": "route-langata-s8"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st17",
+   "name": "Wanjiru Mutua",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Mutua",
+    "phone": "+254726202851"
+   },
+   "place": {
+    "address": "Langata Rd",
+    "landmark": null,
+    "position": [
+     -1.336395,
+     36.769395
+    ],
+    "stopId": "route-langata-s1"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st18",
+   "name": "Grace Odhiambo",
+   "grade": "Grade 6",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Samuel Odhiambo",
+    "phone": "+254715163563"
+   },
+   "place": {
+    "address": "Ngei Estate gate",
+    "landmark": null,
+    "position": [
+     -1.328247,
+     36.768184
+    ],
+    "stopId": "route-langata-s2"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st19",
+   "name": "Baraka Wambui",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Wambui",
+    "phone": "+254795670276"
+   },
+   "place": {
+    "address": "Otiende Rd",
+    "landmark": null,
+    "position": [
+     -1.320832,
+     36.767707
+    ],
+    "stopId": "route-langata-s3"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st20",
+   "name": "Kamau Kiprono",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Rose Kiprono",
+    "phone": "+254718913788"
+   },
+   "place": {
+    "address": "Mbagathi Way",
+    "landmark": null,
+    "position": [
+     -1.313856,
+     36.767668
+    ],
+    "stopId": "route-langata-s4"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st21",
+   "name": "Juma Abdi",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "James Abdi",
+    "phone": "+254703220779"
+   },
+   "place": {
+    "address": "Ngong Rd Racecourse",
+    "landmark": null,
+    "position": [
+     -1.307261,
+     36.768011
+    ],
+    "stopId": "route-langata-s5"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st22",
+   "name": "Njoroge Abdi",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Abdi",
+    "phone": "+254719556410"
+   },
+   "place": {
+    "address": "Kabarnet Rd",
+    "landmark": null,
+    "position": [
+     -1.303382,
+     36.77107
+    ],
+    "stopId": "route-langata-s6"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st23",
+   "name": "Makena Nyambura",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Agnes Nyambura",
+    "phone": "+254118363569"
+   },
+   "place": {
+    "address": "Wood Ave",
+    "landmark": null,
+    "position": [
+     -1.295529,
+     36.770154
+    ],
+    "stopId": "route-langata-s7"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st24",
+   "name": "Lulu Maina",
+   "grade": "Grade 2",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Maina",
+    "phone": "+254705244596"
+   },
+   "place": {
+    "address": "Riara Rd",
+    "landmark": null,
+    "position": [
+     -1.285837,
+     36.767399
+    ],
+    "stopId": "route-langata-s8"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-05-st25",
+   "name": "Baraka Wambui",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Wambui",
+    "phone": "+254727325875"
+   },
+   "place": {
+    "address": "Langata Rd",
+    "landmark": null,
+    "position": [
+     -1.336395,
+     36.769395
+    ],
+    "stopId": "route-langata-s1"
+   },
+   "morningRouteId": "route-langata",
+   "morningBusId": "bus-05",
+   "eveningRouteId": "route-langata",
+   "eveningBusId": "bus-05",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st1",
+   "name": "Dalia Abdi",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Abdi",
+    "phone": "+254721854635"
+   },
+   "place": {
+    "address": "Ruaka Town stage",
+    "landmark": null,
+    "position": [
+     -1.203801,
+     36.775801
+    ],
+    "stopId": "route-ruaka-s1"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st2",
+   "name": "Nyokabi Ali",
+   "grade": "Grade 6",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Joseph Ali",
+    "phone": "+254721728661"
+   },
+   "place": {
+    "address": "Limuru Rd Ruaka",
+    "landmark": null,
+    "position": [
+     -1.209562,
+     36.775139
+    ],
+    "stopId": "route-ruaka-s2"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st3",
+   "name": "Jabali Njoroge",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Njoroge",
+    "phone": "+254726061796"
+   },
+   "place": {
+    "address": "Gachie Rd",
+    "landmark": null,
+    "position": [
+     -1.214782,
+     36.773936
+    ],
+    "stopId": "route-ruaka-s3"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st4",
+   "name": "Grace Barasa",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Rose Barasa",
+    "phone": "+254721928268"
+   },
+   "place": {
+    "address": "Banana Hill Rd",
+    "landmark": null,
+    "position": [
+     -1.221496,
+     36.774227
+    ],
+    "stopId": "route-ruaka-s4"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st5",
+   "name": "Nyokabi Chege",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Mary Chege",
+    "phone": "+254700926589"
+   },
+   "place": {
+    "address": "Ndenderu",
+    "landmark": null,
+    "position": [
+     -1.229761,
+     36.776068
+    ],
+    "stopId": "route-ruaka-s5"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st6",
+   "name": "Otieno Gitau",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "George Gitau",
+    "phone": "+254742881361"
+   },
+   "place": {
+    "address": "Gigiri Rd",
+    "landmark": null,
+    "position": [
+     -1.233374,
+     36.773258
+    ],
+    "stopId": "route-ruaka-s6"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st7",
+   "name": "Zuri Nyambura",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Nyambura",
+    "phone": "+254710286648"
+   },
+   "place": {
+    "address": "Runda Gate",
+    "landmark": null,
+    "position": [
+     -1.239919,
+     36.77338
+    ],
+    "stopId": "route-ruaka-s7"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st8",
+   "name": "Kipchoge Abdi",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Agnes Abdi",
+    "phone": "+254704722344"
+   },
+   "place": {
+    "address": "Peponi Rd",
+    "landmark": null,
+    "position": [
+     -1.243508,
+     36.770546
+    ],
+    "stopId": "route-ruaka-s8"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st9",
+   "name": "Baraka Wambui",
+   "grade": "Grade 6",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "James Wambui",
+    "phone": "+254712445961"
+   },
+   "place": {
+    "address": "Spring Valley Rd",
+    "landmark": null,
+    "position": [
+     -1.251108,
+     36.771723
+    ],
+    "stopId": "route-ruaka-s9"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st10",
+   "name": "Hassan Wekesa",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Wekesa",
+    "phone": "+254715601134"
+   },
+   "place": {
+    "address": "Lower Kabete Rd",
+    "landmark": null,
+    "position": [
+     -1.255513,
+     36.769706
+    ],
+    "stopId": "route-ruaka-s10"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st11",
+   "name": "Kipchoge Kimani",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "George Kimani",
+    "phone": "+254710972156"
+   },
+   "place": {
+    "address": "Loresho Ridge",
+    "landmark": null,
+    "position": [
+     -1.263991,
+     36.77176
+    ],
+    "stopId": "route-ruaka-s11"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st12",
+   "name": "Zuri Onyango",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Onyango",
+    "phone": "+254798777671"
+   },
+   "place": {
+    "address": "Kyuna Rd",
+    "landmark": null,
+    "position": [
+     -1.270723,
+     36.77207
+    ],
+    "stopId": "route-ruaka-s12"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st13",
+   "name": "Njoroge Kariuki",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "James Kariuki",
+    "phone": "+254116541090"
+   },
+   "place": {
+    "address": "James Gichuru Rd",
+    "landmark": null,
+    "position": [
+     -1.276279,
+     36.771203
+    ],
+    "stopId": "route-ruaka-s13"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st14",
+   "name": "Eric Achieng",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Samuel Achieng",
+    "phone": "+254724567423"
+   },
+   "place": {
+    "address": "Ruaka Town stage",
+    "landmark": null,
+    "position": [
+     -1.203801,
+     36.775801
+    ],
+    "stopId": "route-ruaka-s1"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st15",
+   "name": "Wairimu Kariuki",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Agnes Kariuki",
+    "phone": "+254116959863"
+   },
+   "place": {
+    "address": "Limuru Rd Ruaka",
+    "landmark": null,
+    "position": [
+     -1.209562,
+     36.775139
+    ],
+    "stopId": "route-ruaka-s2"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st16",
+   "name": "Otieno Omondi",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Lucy Omondi",
+    "phone": "+254715973152"
+   },
+   "place": {
+    "address": "Gachie Rd",
+    "landmark": null,
+    "position": [
+     -1.214782,
+     36.773936
+    ],
+    "stopId": "route-ruaka-s3"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st17",
+   "name": "Grace Chege",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Chege",
+    "phone": "+254701654412"
+   },
+   "place": {
+    "address": "Banana Hill Rd",
+    "landmark": null,
+    "position": [
+     -1.221496,
+     36.774227
+    ],
+    "stopId": "route-ruaka-s4"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st18",
+   "name": "Nia Waweru",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Waweru",
+    "phone": "+254707508746"
+   },
+   "place": {
+    "address": "Ndenderu",
+    "landmark": null,
+    "position": [
+     -1.229761,
+     36.776068
+    ],
+    "stopId": "route-ruaka-s5"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st19",
+   "name": "Fatuma Maina",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Maina",
+    "phone": "+254705371132"
+   },
+   "place": {
+    "address": "Gigiri Rd",
+    "landmark": null,
+    "position": [
+     -1.233374,
+     36.773258
+    ],
+    "stopId": "route-ruaka-s6"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st20",
+   "name": "Said Kiplagat",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "George Kiplagat",
+    "phone": "+254726299007"
+   },
+   "place": {
+    "address": "Runda Gate",
+    "landmark": null,
+    "position": [
+     -1.239919,
+     36.77338
+    ],
+    "stopId": "route-ruaka-s7"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st21",
+   "name": "Dalia Kariuki",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Kariuki",
+    "phone": "+254113699300"
+   },
+   "place": {
+    "address": "Peponi Rd",
+    "landmark": null,
+    "position": [
+     -1.243508,
+     36.770546
+    ],
+    "stopId": "route-ruaka-s8"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st22",
+   "name": "Said Gitau",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Gitau",
+    "phone": "+254729426568"
+   },
+   "place": {
+    "address": "Spring Valley Rd",
+    "landmark": null,
+    "position": [
+     -1.251108,
+     36.771723
+    ],
+    "stopId": "route-ruaka-s9"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st23",
+   "name": "Makena Ali",
+   "grade": "Grade 9",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Ali",
+    "phone": "+254728705492"
+   },
+   "place": {
+    "address": "Lower Kabete Rd",
+    "landmark": null,
+    "position": [
+     -1.255513,
+     36.769706
+    ],
+    "stopId": "route-ruaka-s10"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st24",
+   "name": "Juma Waweru",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "James Waweru",
+    "phone": "+254713154683"
+   },
+   "place": {
+    "address": "Loresho Ridge",
+    "landmark": null,
+    "position": [
+     -1.263991,
+     36.77176
+    ],
+    "stopId": "route-ruaka-s11"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st25",
+   "name": "Wairimu Achieng",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Mary Achieng",
+    "phone": "+254792357715"
+   },
+   "place": {
+    "address": "Kyuna Rd",
+    "landmark": null,
+    "position": [
+     -1.270723,
+     36.77207
+    ],
+    "stopId": "route-ruaka-s12"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st26",
+   "name": "Grace Wekesa",
+   "grade": "Grade 8",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Wekesa",
+    "phone": "+254740360593"
+   },
+   "place": {
+    "address": "James Gichuru Rd",
+    "landmark": null,
+    "position": [
+     -1.276279,
+     36.771203
+    ],
+    "stopId": "route-ruaka-s13"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st27",
+   "name": "Rehema Kiplagat",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Lucy Kiplagat",
+    "phone": "+254111549592"
+   },
+   "place": {
+    "address": "Ruaka Town stage",
+    "landmark": null,
+    "position": [
+     -1.203801,
+     36.775801
+    ],
+    "stopId": "route-ruaka-s1"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-06-st28",
+   "name": "Kipchoge Wambui",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Wambui",
+    "phone": "+254747270120"
+   },
+   "place": {
+    "address": "Limuru Rd Ruaka",
+    "landmark": null,
+    "position": [
+     -1.209562,
+     36.775139
+    ],
+    "stopId": "route-ruaka-s2"
+   },
+   "morningRouteId": "route-ruaka",
+   "morningBusId": "bus-06",
+   "eveningRouteId": "route-ruaka",
+   "eveningBusId": "bus-06",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st1",
+   "name": "Imani Kiplagat",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Samuel Kiplagat",
+    "phone": "+254793519053"
+   },
+   "place": {
+    "address": "Karen Rd",
+    "landmark": null,
+    "position": [
+     -1.321034,
+     36.712034
+    ],
+    "stopId": "route-karen-s1"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st2",
+   "name": "Wairimu Onyango",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Rose Onyango",
+    "phone": "+254740976163"
+   },
+   "place": {
+    "address": "Dagoretti Rd",
+    "landmark": null,
+    "position": [
+     -1.31387,
+     36.717057
+    ],
+    "stopId": "route-karen-s2"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st3",
+   "name": "Pendo Onyango",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Onyango",
+    "phone": "+254718781955"
+   },
+   "place": {
+    "address": "Bogani Rd",
+    "landmark": null,
+    "position": [
+     -1.311171,
+     36.726546
+    ],
+    "stopId": "route-karen-s3"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st4",
+   "name": "Fatuma Gitau",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Gitau",
+    "phone": "+254702811324"
+   },
+   "place": {
+    "address": "Marula Lane",
+    "landmark": null,
+    "position": [
+     -1.306461,
+     36.734024
+    ],
+    "stopId": "route-karen-s4"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st5",
+   "name": "Rehema Wambui",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Paul Wambui",
+    "phone": "+254793179435"
+   },
+   "place": {
+    "address": "Ngong Rd Karen",
+    "landmark": null,
+    "position": [
+     -1.300809,
+     36.740559
+    ],
+    "stopId": "route-karen-s5"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st6",
+   "name": "Juma Barasa",
+   "grade": "Grade 8",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Lucy Barasa",
+    "phone": "+254742636685"
+   },
+   "place": {
+    "address": "Lenana School gate",
+    "landmark": null,
+    "position": [
+     -1.296927,
+     36.748864
+    ],
+    "stopId": "route-karen-s6"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st7",
+   "name": "Imani Waweru",
+   "grade": "Grade 6",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Joseph Waweru",
+    "phone": "+254725683699"
+   },
+   "place": {
+    "address": "Kibera Dr",
+    "landmark": null,
+    "position": [
+     -1.288405,
+     36.75253
+    ],
+    "stopId": "route-karen-s7"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st8",
+   "name": "Kipchoge Kimani",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Faith Kimani",
+    "phone": "+254720883154"
+   },
+   "place": {
+    "address": "Naivasha Rd",
+    "landmark": null,
+    "position": [
+     -1.284643,
+     36.760956
+    ],
+    "stopId": "route-karen-s8"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st9",
+   "name": "Imani Maina",
+   "grade": "Grade 5",
+   "plan": "morning",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Peter Maina",
+    "phone": "+254795812299"
+   },
+   "place": {
+    "address": "Karen Rd",
+    "landmark": null,
+    "position": [
+     -1.321034,
+     36.712034
+    ],
+    "stopId": "route-karen-s1"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st10",
+   "name": "Zuri Gitau",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Samuel Gitau",
+    "phone": "+254118287831"
+   },
+   "place": {
+    "address": "Dagoretti Rd",
+    "landmark": null,
+    "position": [
+     -1.31387,
+     36.717057
+    ],
+    "stopId": "route-karen-s2"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st11",
+   "name": "Rehema Njoroge",
+   "grade": "Grade 2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Mary Njoroge",
+    "phone": "+254746721767"
+   },
+   "place": {
+    "address": "Bogani Rd",
+    "landmark": null,
+    "position": [
+     -1.311171,
+     36.726546
+    ],
+    "stopId": "route-karen-s3"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st12",
+   "name": "Lulu Omondi",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "James Omondi",
+    "phone": "+254110825692"
+   },
+   "place": {
+    "address": "Marula Lane",
+    "landmark": null,
+    "position": [
+     -1.306461,
+     36.734024
+    ],
+    "stopId": "route-karen-s4"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st13",
+   "name": "Tumaini Mutua",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Esther Mutua",
+    "phone": "+254796717280"
+   },
+   "place": {
+    "address": "Ngong Rd Karen",
+    "landmark": null,
+    "position": [
+     -1.300809,
+     36.740559
+    ],
+    "stopId": "route-karen-s5"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st14",
+   "name": "Juma Wambui",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Rose Wambui",
+    "phone": "+254711970482"
+   },
+   "place": {
+    "address": "Lenana School gate",
+    "landmark": null,
+    "position": [
+     -1.296927,
+     36.748864
+    ],
+    "stopId": "route-karen-s6"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st15",
+   "name": "Kipchoge Wambui",
+   "grade": "Grade 4",
+   "plan": "evening",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Wambui",
+    "phone": "+254796812432"
+   },
+   "place": {
+    "address": "Kibera Dr",
+    "landmark": null,
+    "position": [
+     -1.288405,
+     36.75253
+    ],
+    "stopId": "route-karen-s7"
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st16",
+   "name": "Nia Kiprono",
+   "grade": "Grade 1",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Joseph Kiprono",
+    "phone": "+254714713340"
+   },
+   "place": {
+    "address": "Naivasha Rd",
+    "landmark": null,
+    "position": [
+     -1.284643,
+     36.760956
+    ],
+    "stopId": "route-karen-s8"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st17",
+   "name": "Njoroge Wambui",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Mary Wambui",
+    "phone": "+254701927554"
+   },
+   "place": {
+    "address": "Karen Rd",
+    "landmark": null,
+    "position": [
+     -1.321034,
+     36.712034
+    ],
+    "stopId": "route-karen-s1"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st18",
+   "name": "Halima Wekesa",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ruth Wekesa",
+    "phone": "+254798609051"
+   },
+   "place": {
+    "address": "Dagoretti Rd",
+    "landmark": null,
+    "position": [
+     -1.31387,
+     36.717057
+    ],
+    "stopId": "route-karen-s2"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st19",
+   "name": "Zuri Kiplagat",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Lucy Kiplagat",
+    "phone": "+254729522657"
+   },
+   "place": {
+    "address": "Bogani Rd",
+    "landmark": null,
+    "position": [
+     -1.311171,
+     36.726546
+    ],
+    "stopId": "route-karen-s3"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st20",
+   "name": "Pendo Kariuki",
+   "grade": "Grade 7",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Ann Kariuki",
+    "phone": "+254746033070"
+   },
+   "place": {
+    "address": "Marula Lane",
+    "landmark": null,
+    "position": [
+     -1.306461,
+     36.734024
+    ],
+    "stopId": "route-karen-s4"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st21",
+   "name": "Hassan Achieng",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Daniel Achieng",
+    "phone": "+254710201549"
+   },
+   "place": {
+    "address": "Ngong Rd Karen",
+    "landmark": null,
+    "position": [
+     -1.300809,
+     36.740559
+    ],
+    "stopId": "route-karen-s5"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "bus-07-st22",
+   "name": "Eric Gitau",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "on-route",
+   "guardian": {
+    "name": "Mary Gitau",
+    "phone": "+254728877840"
+   },
+   "place": {
+    "address": "Lenana School gate",
+    "landmark": null,
+    "position": [
+     -1.296927,
+     36.748864
+    ],
+    "stopId": "route-karen-s6"
+   },
+   "morningRouteId": "route-karen",
+   "morningBusId": "bus-07",
+   "eveningRouteId": "route-karen",
+   "eveningBusId": "bus-07",
+   "submittedOn": null,
+   "decidedOn": null
+  },
+  {
+   "id": "waiting-1",
+   "name": "Kamau Kiplagat",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "needs-route",
+   "guardian": {
+    "name": "Paul Kiplagat",
+    "phone": "+254722725640"
+   },
+   "place": {
+    "address": "Kileleshwa, Nairobi",
+    "landmark": null,
+    "position": [
+     -1.2803,
+     36.7815
+    ],
+    "stopId": null
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": "2026-10-04",
+   "decidedOn": "2026-10-07"
+  },
+  {
+   "id": "waiting-2",
+   "name": "Tumaini Ali",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "needs-route",
+   "guardian": {
+    "name": "Faith Ali",
+    "phone": "+254724224342"
+   },
+   "place": {
+    "address": "Kileleshwa, Nairobi",
+    "landmark": null,
+    "position": [
+     -1.2768,
+     36.7855
+    ],
+    "stopId": null
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": "2026-10-03",
+   "decidedOn": "2026-10-07"
+  },
+  {
+   "id": "waiting-3",
+   "name": "Fatuma Onyango",
+   "grade": "PP2",
+   "plan": "both",
+   "stage": "needs-route",
+   "guardian": {
+    "name": "Joseph Onyango",
+    "phone": "+254705642942"
+   },
+   "place": {
+    "address": "Kileleshwa, Nairobi",
+    "landmark": null,
+    "position": [
+     -1.2733,
+     36.7815
+    ],
+    "stopId": null
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": "2026-10-02",
+   "decidedOn": "2026-10-07"
+  },
+  {
+   "id": "waiting-4",
+   "name": "Zuri Waweru",
+   "grade": "Grade 3",
+   "plan": "both",
+   "stage": "needs-route",
+   "guardian": {
+    "name": "Rose Waweru",
+    "phone": "+254799744315"
+   },
+   "place": {
+    "address": "Kileleshwa, Nairobi",
+    "landmark": null,
+    "position": [
+     -1.2803,
+     36.7855
+    ],
+    "stopId": null
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": "2026-10-01",
+   "decidedOn": "2026-10-07"
+  },
+  {
+   "id": "waiting-5",
+   "name": "Rehema Barasa",
+   "grade": "Grade 6",
+   "plan": "both",
+   "stage": "needs-route",
+   "guardian": {
+    "name": "Samuel Barasa",
+    "phone": "+254793111268"
+   },
+   "place": {
+    "address": "Kileleshwa, Nairobi",
+    "landmark": null,
+    "position": [
+     -1.2768,
+     36.7815
+    ],
+    "stopId": null
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": "2026-09-30",
+   "decidedOn": "2026-10-07"
+  },
+  {
+   "id": "waiting-6",
+   "name": "Nia Kiprono",
+   "grade": "Grade 9",
+   "plan": "both",
+   "stage": "needs-route",
+   "guardian": {
+    "name": "Joseph Kiprono",
+    "phone": "+254744462969"
+   },
+   "place": {
+    "address": "Kileleshwa, Nairobi",
+    "landmark": null,
+    "position": [
+     -1.2733,
+     36.7855
+    ],
+    "stopId": null
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": "2026-09-29",
+   "decidedOn": "2026-10-07"
+  },
+  {
+   "id": "waiting-7",
+   "name": "Baraka Onyango",
+   "grade": "PP1",
+   "plan": "both",
+   "stage": "applied",
+   "guardian": {
+    "name": "Esther Onyango",
+    "phone": "+254746187789"
+   },
+   "place": {
+    "address": "Ruaka, Nairobi",
+    "landmark": null,
+    "position": [
+     -1.2137,
+     36.7761
+    ],
+    "stopId": null
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": "2026-10-10",
+   "decidedOn": null
+  },
+  {
+   "id": "waiting-8",
+   "name": "Chebet Kiplagat",
+   "grade": "Grade 4",
+   "plan": "both",
+   "stage": "applied",
+   "guardian": {
+    "name": "James Kiplagat",
+    "phone": "+254797769643"
+   },
+   "place": {
+    "address": "Ruaka, Nairobi",
+    "landmark": null,
+    "position": [
+     -1.2102,
+     36.7801
+    ],
+    "stopId": null
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": "2026-10-11",
+   "decidedOn": null
+  },
+  {
+   "id": "waiting-9",
+   "name": "Dalia Wekesa",
+   "grade": "Grade 5",
+   "plan": "both",
+   "stage": "applied",
+   "guardian": {
+    "name": "Paul Wekesa",
+    "phone": "+254706477019"
+   },
+   "place": {
+    "address": "Ruaka, Nairobi",
+    "landmark": null,
+    "position": [
+     -1.2067,
+     36.7761
+    ],
+    "stopId": null
+   },
+   "morningRouteId": null,
+   "morningBusId": null,
+   "eveningRouteId": null,
+   "eveningBusId": null,
+   "submittedOn": "2026-10-12",
+   "decidedOn": null
+  }
+ ]
+}

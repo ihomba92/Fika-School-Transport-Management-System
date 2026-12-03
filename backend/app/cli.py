@@ -1,7 +1,7 @@
 """Commands for the terminal: `flask seed`."""
 
 import json
-from datetime import time
+from datetime import datetime, time
 from pathlib import Path
 
 import click
@@ -10,7 +10,21 @@ from app.clock import now
 from app.extensions import db
 from app.fleet.shifts import school_week
 from app.fleet.trip_times import NAIROBI
-from app.models import Bus, DriverProfile, Role, Route, Shift, Stop, TripTime, User
+from app.models import (
+    Bus,
+    DriverProfile,
+    Place,
+    PlaceKind,
+    Plan,
+    Role,
+    Route,
+    Shift,
+    Stage,
+    Stop,
+    Student,
+    TripTime,
+    User,
+)
 
 # The same accounts as the front end's sample data (src/data/sample-accounts.js),
 # so the end-to-end tests can log in to the real API. Development only.
@@ -175,11 +189,97 @@ def seed_sample_week(today=None):
     return added
 
 
+SAMPLE_STUDENTS_FILE = Path(__file__).parent / "sample_data" / "sample_students.json"
+
+
+def _guardian(name, phone, by_phone, password_hash):
+    """The parent account for a sample guardian, made once per phone number.
+    Jane Mwangi is the sample parent account; the others get
+    first.last.<last 4 digits>@example.com and the sample password."""
+    user = by_phone.get(phone)
+    if user is None:
+        email = f"{name.lower().replace(' ', '.')}.{phone[-4:]}@example.com"
+        user = db.session.scalar(db.select(User).where(User.email == email))
+        if user is None:
+            # The same password for every sample guardian, hashed once:
+            # hashing it 186 times would take most of a minute.
+            user = User(
+                email=email,
+                name=name,
+                role=Role.PARENT,
+                phone=phone,
+                email_verified_at=now(),
+                password_hash=password_hash,
+            )
+            db.session.add(user)
+        by_phone[phone] = user
+    return user
+
+
+def _at_nairobi_noon(day):
+    return datetime.fromisoformat(f"{day}T12:00:00+03:00") if day else None
+
+
+def seed_sample_students():
+    """Adds the front end's 188 sample students that aren't there yet, with
+    their guardians' accounts; returns how many students it added."""
+    by_phone = {
+        u.phone: u
+        for u in db.session.scalars(db.select(User).where(User.role == Role.PARENT))
+        if u.phone
+    }
+    hasher = User()
+    hasher.set_password(SAMPLE_PASSWORD)
+    added = 0
+    for sample in json.loads(SAMPLE_STUDENTS_FILE.read_text(encoding="utf-8"))["students"]:
+        if db.session.get(Student, sample["id"]) is not None:
+            continue
+        guardian = sample["guardian"]
+        parent = _guardian(guardian["name"], guardian["phone"], by_phone, hasher.password_hash)
+        plan = Plan(sample["plan"])
+        stage = Stage(sample["stage"])
+        student = Student(
+            id=sample["id"],
+            parent=parent,
+            name=sample["name"],
+            grade=sample["grade"],
+            plan=plan,
+            stage=stage,
+            morning_route_id=sample["morningRouteId"],
+            morning_bus_id=sample["morningBusId"],
+            evening_route_id=sample["eveningRouteId"],
+            evening_bus_id=sample["eveningBusId"],
+            applied_at=_at_nairobi_noon(sample["submittedOn"]) or now(),
+            decided_at=_at_nairobi_noon(sample["decidedOn"])
+            or (now() if stage != Stage.APPLIED else None),
+        )
+        # One place in the sample: the pickup, the drop-off, or both (the
+        # same place), as the plan needs.
+        where = sample["place"]
+        for kind in [
+            PlaceKind.PICKUP if run == "morning" else PlaceKind.DROPOFF for run in plan.runs
+        ]:
+            student.places.append(
+                Place(
+                    kind=kind,
+                    address=where["address"],
+                    landmark=where["landmark"],
+                    latitude=where["position"][0],
+                    longitude=where["position"][1],
+                    stop_id=where["stopId"],
+                )
+            )
+        db.session.add(student)
+        added += 1
+    db.session.commit()
+    return added
+
+
 def register_commands(app):
     @app.cli.command("seed")
     def seed():
-        """Add the sample accounts, buses, drivers, routes and this week's
-        shifts (password Fika2026!).
+        """Add the sample accounts, buses, drivers, routes, this week's shifts
+        and students (password Fika2026!).
         Safe to run twice."""
         import os
 
@@ -191,3 +291,4 @@ def register_commands(app):
         click.echo(f"Added {buses} sample buses and {drivers} driver profiles.")
         click.echo(f"Added {seed_sample_routes()} sample routes.")
         click.echo(f"Added {seed_sample_week()} shift rows for this school week.")
+        click.echo(f"Added {seed_sample_students()} sample students.")
