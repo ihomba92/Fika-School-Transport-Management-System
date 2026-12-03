@@ -137,6 +137,9 @@ function ChildSummary({ application, today }) {
   )
 }
 
+// The server keeps reasons to 500 characters (DeclineSchema).
+const REASON_MAX = 500
+
 function DeclineButton({ application, onDeclined }) {
   const [isOpen, setIsOpen] = useState(false)
   const [reason, setReason] = useState('')
@@ -159,7 +162,8 @@ function DeclineButton({ application, onDeclined }) {
       setIsOpen(false)
       onDeclined()
     } catch (failure) {
-      setError(failure.message)
+      // A 422 names the problem in fields.reason; 404 and 409 in message.
+      setError(failure.fields?.reason ?? failure.message)
       setIsDeclining(false)
     }
   }
@@ -202,6 +206,7 @@ function DeclineButton({ application, onDeclined }) {
           <textarea
             id="decline-reason"
             rows={3}
+            maxLength={REASON_MAX}
             value={reason}
             onChange={(event) => {
               setReason(event.target.value)

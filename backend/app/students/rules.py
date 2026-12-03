@@ -7,6 +7,9 @@
   separately (FR-2.2);
 - photo: once a year after acceptance, so it stays recent.
 
+And for the office's decisions (Part 2): the dates and trip times an
+application card shows, and the order of the two lists.
+
 The first plan, places and photo never count. Pure functions: the routes
 pass in what is saved and what was sent, and turn a message into a 409.
 """
@@ -14,7 +17,7 @@ pass in what is saved and what was sent, and turn a message into a 409.
 import calendar
 from datetime import date
 
-from app.fleet.trip_times import NAIROBI
+from app.fleet.trip_times import NAIROBI, trip_for
 from app.models.students import PlaceKind, Plan, Stage
 
 # ── Which places a plan needs ─────────────────────────────────────────────
@@ -62,9 +65,15 @@ def first_name(name):
 # ── Checking a parent's change ────────────────────────────────────────────
 
 
+def is_accepted(stage):
+    """Accepted by the office, so the limits apply. A declined child never
+    was: the parent can correct anything and send it again."""
+    return stage in (Stage.NEEDS_ROUTE, Stage.ON_ROUTE)
+
+
 def locked_change(stage, saved, sent):
     """A message if the parent changes the name or grade after acceptance."""
-    if stage == Stage.APPLIED:
+    if not is_accepted(stage):
         return None
     if sent["name"] != saved["name"] or sent["grade"] != saved["grade"]:
         return (
@@ -109,3 +118,37 @@ def places_changed(saved_places, sent_places):
         or (saved_places[k].get("landmark") or None) != (sent_places[k].get("landmark") or None)
         for k in saved_places.keys() & sent_places.keys()
     )
+
+
+# ── Applications (Part 2) ─────────────────────────────────────────────────
+
+
+def nairobi_day(moment):
+    """The Nairobi date of a moment, "2026-12-03", or None. An application
+    sent at 01:30 Nairobi time (22:30 UTC the day before) was sent today."""
+    return moment.astimezone(NAIROBI).date().isoformat() if moment else None
+
+
+def plan_trips(plan, grade, trips):
+    """The trip times a child of `grade` would ride on each run of `plan`:
+    {"morning": {"name", "time"} or None, "evening": ...}. None for a run
+    outside the plan, or when no trip time covers the grade; Accept still
+    works then (decided 3 Dec 2026), and the card says so."""
+    runs = Plan(plan).runs
+
+    def named(run):
+        trip = trip_for(trips, run, grade) if run in runs else None
+        return {"name": trip["name"], "time": trip["time"]} if trip else None
+
+    return {"morning": named("morning"), "evening": named("evening")}
+
+
+def oldest_first(applications):
+    """Pending applications: whoever has waited longest at the top."""
+    return sorted(applications, key=lambda s: (s.applied_at, s.id))
+
+
+def newest_decision_first(applications):
+    """Declined applications: all of them, the latest decision at the top
+    (decided 3 Dec 2026), so an old one can still be reopened."""
+    return sorted(applications, key=lambda s: (-s.decided_at.timestamp(), s.id))

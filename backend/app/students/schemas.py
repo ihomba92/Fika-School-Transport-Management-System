@@ -128,10 +128,11 @@ class DeclineSchema(StrictSchema):
         required=True,
         validate=[
             validate.Length(min=1, error="Give the parent a reason."),
-            validate.Length(max=500, error="Keep the reason under 500 characters."),
+            validate.Length(max=500, error="Keep the reason to 500 characters or fewer."),
         ],
         error_messages={
             "required": "Give the parent a reason.",
             "null": "Give the parent a reason.",
+            "invalid": "Give the parent a reason.",
         },
     )

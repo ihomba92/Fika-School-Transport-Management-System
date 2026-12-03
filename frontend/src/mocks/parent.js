@@ -86,8 +86,11 @@ function activeRun(child, now) {
 const tripTimes = (trip) => trip && { name: trip.name, time: trip.time }
 
 function withDetails(child) {
+  const declined = child.stage === 'declined'
   return {
     ...child,
+    // The office's reason, as the real API sends it (only when declined).
+    ...(declined && { declineReason: child.application?.declineReason }),
     // A child the parent added waits for the office: 'applied', then
     // 'needs-route' once accepted, then 'on-route' with a bus.
     stage: child.stage ?? 'on-route',
@@ -256,6 +259,12 @@ export async function saveChild(values, childId) {
     details.pickup = keepStop(child.pickup, details.pickup)
     details.dropoff = keepStop(child.dropoff, details.dropoff)
     Object.assign(child, details)
+    // Saving a declined child sends it back to the office as a new
+    // application, dated today (decided 3 Dec 2026).
+    if (child.stage === 'declined') {
+      child.stage = 'applied'
+      child.application = { submittedOn: toDateKey(sampleNow()) }
+    }
     return withDetails(child)
   }
 

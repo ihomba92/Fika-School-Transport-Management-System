@@ -40,6 +40,11 @@ class Stage(str, enum.Enum):
     DECLINED = "declined"
 
 
+class AlreadyHandled(Exception):
+    """The child isn't at the stage the change starts from: someone else
+    decided first, or the screen is out of date."""
+
+
 class PlaceKind(str, enum.Enum):
     PICKUP = "pickup"  # where the morning run picks the child up
     DROPOFF = "dropoff"  # where the evening run drops them off
@@ -55,6 +60,14 @@ class Student(db.Model):
         CheckConstraint("char_length(name) BETWEEN 2 AND 100", name="name_length"),
         CheckConstraint(
             "stage <> 'declined' OR decline_reason IS NOT NULL", name="declined_has_reason"
+        ),
+        # Only a declined child keeps a reason, and only an application
+        # waiting for the office has no decision date.
+        CheckConstraint(
+            "stage = 'declined' OR decline_reason IS NULL", name="reason_only_when_declined"
+        ),
+        CheckConstraint(
+            "(stage = 'applied') = (decided_at IS NULL)", name="decided_unless_applied"
         ),
     )
 
@@ -103,6 +116,44 @@ class Student(db.Model):
 
     def place(self, kind):
         return next((p for p in self.places if p.kind == kind), None)
+
+    # ── The office's decision (Part 2) ──────────────────────────────────
+    # applied ──accept──▶ needs-route        (Module 4 puts them on-route)
+    # applied ──decline─▶ declined ──reopen──▶ applied
+    #                     declined ──the parent saves the child──▶ applied
+
+    def _expect(self, stage):
+        if self.stage != stage:
+            raise AlreadyHandled(self.id)
+
+    def accept(self, at):
+        self._expect(Stage.APPLIED)
+        self.stage = Stage.NEEDS_ROUTE
+        self.decided_at = at
+
+    def decline(self, reason, at):
+        self._expect(Stage.APPLIED)
+        self.stage = Stage.DECLINED
+        self.decline_reason = reason
+        self.decided_at = at
+
+    def reopen(self):
+        """The office puts a declined child back in the list. It keeps the
+        date the parent applied."""
+        self._expect(Stage.DECLINED)
+        self._undecide()
+
+    def resubmit(self, at):
+        """The parent saved a declined child: it goes back to the office as a
+        new application, applied that day (decided 3 Dec 2026)."""
+        self._expect(Stage.DECLINED)
+        self._undecide()
+        self.applied_at = at
+
+    def _undecide(self):
+        self.stage = Stage.APPLIED
+        self.decline_reason = None
+        self.decided_at = None
 
 
 class Place(db.Model):

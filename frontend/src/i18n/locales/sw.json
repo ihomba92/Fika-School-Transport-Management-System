@@ -491,5 +491,9 @@
   "Then continue with Google.": "Kisha endelea na Google.",
   "Your email is confirmed. Welcome to Fika!": "Barua pepe yako imethibitishwa. Karibu Fika!",
   "Finding the street from the map…": "Tunatafuta mtaa kwenye ramani…",
-  "Filled in from the map. Check it, and change it if the driver knows it by another name.": "Imejazwa kutoka kwenye ramani. Iangalie, na uibadilishe kama dereva anaijua kwa jina lingine."
+  "Filled in from the map. Check it, and change it if the driver knows it by another name.": "Imejazwa kutoka kwenye ramani. Iangalie, na uibadilishe kama dereva anaijua kwa jina lingine.",
+  "{{name}} is sent to the transport office again": "{{name}} ametumwa tena kwa ofisi ya usafiri",
+  "Correct the details and save. {{name}} goes back to the transport office as a new application.": "Sahihisha maelezo na uhifadhi. {{name}} atarudi kwa ofisi ya usafiri kama ombi jipya.",
+  "Save and apply again": "Hifadhi na uombe tena",
+  "Edit the details to apply again.": "Badilisha maelezo ili uombe tena."
 }

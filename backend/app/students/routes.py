@@ -15,7 +15,13 @@ from app.models import Bus, Place, PlaceKind, Role, Stage, Student, TripTime
 from app.photos import photo_url, store_photo
 from app.security import role_required
 from app.students import bp
-from app.students.rules import limit_message, locked_change, places_changed, same_pin
+from app.students.rules import (
+    is_accepted,
+    limit_message,
+    locked_change,
+    places_changed,
+    same_pin,
+)
 from app.students.schemas import ChildSchema, NewChildSchema
 from app.terms import current_term, not_billed
 
@@ -173,12 +179,14 @@ def get_child(child_id):
 def change_child(child_id):
     """Changes a child, within the limits decided on 3 Dec 2026 (see
     app/students/rules.py). Every limit is checked before anything changes.
-    While the child is still an application, the parent can correct
-    anything: limits start once the office has accepted them."""
+    While the child is still an application, or was declined, the parent
+    can correct anything: limits start once the office has accepted them.
+    Saving a declined child sends it back to the office as a new
+    application (decided 3 Dec 2026)."""
     student = own_child_or_404(child_id)
     values = child_form(ChildSchema)
     moment = now()
-    accepted = student.stage != Stage.APPLIED
+    accepted = is_accepted(student.stage)
 
     message = locked_change(
         student.stage,
@@ -223,8 +231,14 @@ def change_child(child_id):
         student.photo_key = store_photo(values["photo"], "children")
         if accepted:
             student.photo_changed_at = moment
+    resubmitted = student.stage == Stage.DECLINED
+    if resubmitted:
+        student.resubmit(moment)
     db.session.commit()
     log.info("child.updated", child_id=student.id, plan=plan_changed, places=moved)
+    if resubmitted:
+        # Module 8 tells the office; until then it is a log line.
+        log.info("child.applied", child_id=student.id, again=True)
     return child_json(student, active_trips())
 
 
