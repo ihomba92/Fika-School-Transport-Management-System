@@ -36,7 +36,11 @@ export function ParentChildFormPage() {
       getCurrentTerm(),
       childId ? getChild(childId) : null,
     ])
-    return { term, defaultValues: child ? toFormValues(child) : NEW_CHILD }
+    return {
+      term,
+      defaultValues: child ? toFormValues(child) : NEW_CHILD,
+      wasDeclined: child?.stage === 'declined',
+    }
   }, [childId])
   const page = useServiceData(load)
 
@@ -45,11 +49,21 @@ export function ParentChildFormPage() {
     return <LoadError message={page.error.message} onRetry={page.reload} />
   }
 
-  const { term, defaultValues } = page.data
+  const { term, defaultValues, wasDeclined } = page.data
 
   async function save(values) {
     const child = await saveChild(values, childId)
     const name = firstName(child.name)
+    if (wasDeclined) {
+      toast.success(t('{{name}} is sent to the transport office again', { name }), {
+        description: t(
+          'The transport office will review it and tell you when {{name}} is accepted.',
+          { name },
+        ),
+      })
+      navigate('/parent/children')
+      return
+    }
     toast.success(
       isEditing
         ? t("{{name}}'s details are saved", { name })
@@ -76,7 +90,12 @@ export function ParentChildFormPage() {
             : t('Add a child')
         }
         description={
-          isEditing
+          wasDeclined
+            ? t(
+                'Correct the details and save. {{name}} goes back to the transport office as a new application.',
+                { name: firstName(defaultValues.fullName) },
+              )
+            : isEditing
             ? t('You can change the plan or locations at most once a month.')
             : t(
                 'The transport office reviews your application, then chooses a bus. We will tell you the bus number and driver.',
@@ -87,7 +106,13 @@ export function ParentChildFormPage() {
         <ChildForm
           defaultValues={defaultValues}
           termFee={term.fee}
-          submitLabel={isEditing ? t('Save changes') : t('Save child')}
+          submitLabel={
+            wasDeclined
+              ? t('Save and apply again')
+              : isEditing
+                ? t('Save changes')
+                : t('Save child')
+          }
           onSave={save}
         />
         <aside className="flex flex-col gap-4">

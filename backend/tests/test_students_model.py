@@ -1,11 +1,13 @@
 """Students and places: the tables and the 188 sample students."""
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.cli import seed_sample_fleet, seed_sample_routes, seed_sample_students
 from app.extensions import db
-from app.models import Place, PlaceKind, Plan, Role, Stage, Student, User
+from app.models import AlreadyHandled, Place, PlaceKind, Plan, Role, Stage, Student, User
 
 
 @pytest.fixture
@@ -76,6 +78,81 @@ def test_a_place_needs_a_real_address(app, sample_students):
     db.session.add(
         Place(student_id="waiting-7", kind=PlaceKind.DROPOFF, address="X", latitude=0, longitude=0)
     )
+    with pytest.raises(IntegrityError):
+        db.session.commit()
+    db.session.rollback()
+
+
+# ── The office's decision (Part 2) ────────────────────────────────────────
+
+NOON = datetime(2026, 12, 3, 9, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture
+def application(app, sample_students):
+    return db.session.get(Student, "waiting-9")  # Dalia Wekesa, applied
+
+
+def test_accepting_makes_a_student_who_needs_a_route(app, application):
+    application.accept(NOON)
+    db.session.commit()
+    assert application.stage == Stage.NEEDS_ROUTE
+    assert application.decided_at == NOON
+
+
+def test_declining_keeps_the_reason_for_the_parent(app, application):
+    application.decline("Our buses near you are full this term.", NOON)
+    db.session.commit()
+    assert application.stage == Stage.DECLINED
+    assert application.decline_reason == "Our buses near you are full this term."
+
+
+def test_reopening_forgets_the_decision_but_not_the_application_date(app, application):
+    applied = application.applied_at
+    application.decline("Too far.", NOON)
+    application.reopen()
+    db.session.commit()
+    assert application.stage == Stage.APPLIED
+    assert (application.decline_reason, application.decided_at) == (None, None)
+    assert application.applied_at == applied
+
+
+def test_a_parent_saving_a_declined_child_applies_again_that_day(app, application):
+    application.decline("Too far.", NOON)
+    later = NOON + timedelta(days=4)
+    application.resubmit(later)
+    db.session.commit()
+    assert application.stage == Stage.APPLIED
+    assert application.applied_at == later
+
+
+@pytest.mark.parametrize(
+    ("change", "stage"),
+    [
+        (lambda s: s.accept(NOON), Stage.NEEDS_ROUTE),
+        (lambda s: s.decline("Too far.", NOON), Stage.ON_ROUTE),
+        (lambda s: s.reopen(), Stage.APPLIED),
+        (lambda s: s.resubmit(NOON), Stage.NEEDS_ROUTE),
+    ],
+)
+def test_a_change_from_the_wrong_stage_is_already_handled(app, application, change, stage):
+    application.stage = stage
+    with pytest.raises(AlreadyHandled):
+        change(application)
+
+
+@pytest.mark.parametrize(
+    ("stage", "reason", "decided"),
+    [
+        (Stage.APPLIED, None, NOON),  # waiting, yet decided
+        (Stage.NEEDS_ROUTE, None, None),  # accepted, with no date
+        (Stage.ON_ROUTE, "Too far.", NOON),  # a reason left behind
+    ],
+)
+def test_the_database_refuses_a_half_made_decision(app, application, stage, reason, decided):
+    application.stage = stage
+    application.decline_reason = reason
+    application.decided_at = decided
     with pytest.raises(IntegrityError):
         db.session.commit()
     db.session.rollback()

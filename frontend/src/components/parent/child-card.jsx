@@ -65,7 +65,8 @@ export function ChildCard({ child, showDriver = true }) {
           {t('The transport office couldn’t accept {{name}}: {{reason}}', {
             name: firstName,
             reason: child.declineReason,
-          })}
+          })}{' '}
+          {t('Edit the details to apply again.')}
         </p>
       )}
 

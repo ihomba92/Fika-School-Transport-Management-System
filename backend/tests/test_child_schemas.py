@@ -110,3 +110,12 @@ def test_a_decline_needs_a_reason():
     }
     assert problems({"reason": "  "}, DeclineSchema) == {"reason": "Give the parent a reason."}
     assert problems({}, DeclineSchema) == {"reason": "Give the parent a reason."}
+    assert problems({"reason": 42}, DeclineSchema) == {"reason": "Give the parent a reason."}
+    assert DeclineSchema().load({"reason": "x" * 500})["reason"] == "x" * 500
+    assert problems({"reason": "x" * 501}, DeclineSchema) == {
+        "reason": "Keep the reason to 500 characters or fewer."
+    }
+    # Only the reason is read: anything else the browser sends is ignored.
+    assert DeclineSchema().load({"reason": "Too far.", "stage": "on-route"}) == {
+        "reason": "Too far."
+    }
