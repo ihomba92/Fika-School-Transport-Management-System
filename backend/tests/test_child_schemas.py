@@ -1,0 +1,112 @@
+"""The child form and the decline reason: the cases of the front end's
+src/lib/validation/child-schema.test.js, as the server receives them."""
+
+import json
+
+import pytest
+from marshmallow import ValidationError
+from test_photos import upload
+
+from app.errors import _first_messages
+from app.models.students import PlaceKind, Plan
+from app.students.schemas import ChildSchema, DeclineSchema, NewChildSchema
+
+home = {
+    "address": "Argwings Kodhek Rd, Kilimani",
+    "landmark": "Green gate",
+    "position": [-1.29, 36.78],
+}
+EMPTY_PLACE = {"address": "", "landmark": "", "position": None}
+
+
+def form(**changes):
+    """What the browser sends: text fields, and each place as a JSON part.
+    The front end has already copied the pickup to the drop-off when they
+    are the same place."""
+    values = {
+        "fullName": "Baraka Mwangi",
+        "grade": "Grade 1",
+        "plan": "both",
+        "pickup": json.dumps(home),
+        "dropoff": json.dumps(home),
+    }
+    values.update(changes)
+    return {k: v for k, v in values.items() if v is not None}
+
+
+def problems(values, schema=ChildSchema):
+    with pytest.raises(ValidationError) as caught:
+        schema().load(values)
+    return _first_messages(caught.value.messages)
+
+
+def test_accepts_a_both_ways_child_with_both_places():
+    child = ChildSchema().load(form())
+    assert child["full_name"] == "Baraka Mwangi"
+    assert child["plan"] == Plan.BOTH
+    assert child["photo"] is None  # left out on an edit: keep the saved one
+    assert child["places"] == {PlaceKind.PICKUP: home, PlaceKind.DROPOFF: home}
+
+
+def test_needs_a_separate_drop_off_point_when_it_differs_from_pickup():
+    assert set(problems(form(dropoff=json.dumps(EMPTY_PLACE)))) == {
+        "dropoff.address",
+        "dropoff.position",
+    }
+
+
+def test_drops_the_drop_off_point_on_a_morning_only_plan():
+    child = ChildSchema().load(form(plan="morning", dropoff=json.dumps(EMPTY_PLACE)))
+    assert list(child["places"]) == [PlaceKind.PICKUP]
+
+
+def test_needs_only_a_drop_off_point_on_an_evening_only_plan():
+    child = ChildSchema().load(form(plan="evening", pickup=None))
+    assert list(child["places"]) == [PlaceKind.DROPOFF]
+
+
+def test_asks_for_the_pin_when_only_the_address_is_typed():
+    assert problems(form(pickup=json.dumps({**home, "position": None}))) == {
+        "pickup.position": "Place the pin on the map"
+    }
+
+
+def test_reports_a_missing_pickup_point_together_with_a_missing_name():
+    assert problems(form(fullName="", pickup=json.dumps(EMPTY_PLACE))) == {
+        "fullName": "Enter your child's full name",
+        "pickup.address": "Type the street, estate or building",
+        "pickup.position": "Place the pin on the map",
+    }
+
+
+def test_a_new_child_needs_a_photo_and_the_rest_is_still_checked(app):
+    assert set(problems(form(pickup=None), NewChildSchema)) == {
+        "photo",
+        "pickup.address",
+        "pickup.position",
+    }
+    child = NewChildSchema().load({**form(), "photo": upload()})
+    assert child["photo"][:4] == b"RIFF"  # the cleaned WebP
+
+
+def test_explains_a_missing_name_grade_and_plan():
+    assert problems(form(fullName=" ", grade="", plan="weekends")) == {
+        "fullName": "Enter your child's full name",
+        "grade": "Choose a grade",
+        "plan": "Choose a transport plan",
+    }
+
+
+def test_long_directions_and_broken_json():
+    assert problems(form(pickup=json.dumps({**home, "landmark": "x" * 201}))) == {
+        "pickup.landmark": "Keep directions under 200 characters"
+    }
+    assert set(problems(form(pickup="{not json"))) == {"pickup.address", "pickup.position"}
+
+
+def test_a_decline_needs_a_reason():
+    assert DeclineSchema().load({"reason": " Our buses don't reach Ruiru yet. "}) == {
+        "reason": "Our buses don't reach Ruiru yet."
+    }
+    assert problems({"reason": "  "}, DeclineSchema) == {"reason": "Give the parent a reason."}
+    assert problems({}, DeclineSchema) == {"reason": "Give the parent a reason."}

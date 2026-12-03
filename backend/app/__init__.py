@@ -47,10 +47,12 @@ def create_app(env=None):
     from app.auth import bp as auth_bp
     from app.files import bp as files_bp
     from app.fleet import bp as fleet_bp
+    from app.students import bp as students_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(files_bp)
     app.register_blueprint(fleet_bp)
+    app.register_blueprint(students_bp)
     register_error_handlers(app)
 
     from app.cli import register_commands
