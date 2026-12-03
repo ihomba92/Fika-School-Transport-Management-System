@@ -59,6 +59,14 @@ class Config:
     # sign up (LEGAL_UPDATED in the front end's src/config/legal.js).
     LEGAL_VERSION = "2026-11-27"
 
+    # Turning a map pin into a street name (FR-2.2). OpenStreetMap's free
+    # Nominatim service asks every app to name itself and to send at most one
+    # request a second; app/places.py keeps to both.
+    GEOCODER_URL = os.environ.get("GEOCODER_URL") or "https://nominatim.openstreetmap.org/reverse"
+    GEOCODER_USER_AGENT = (
+        os.environ.get("GEOCODER_USER_AGENT") or "Fika school transport (fika.school)"
+    )
+
     # The school: every route ends here (Module 3, decided 1 Dec 2026). One
     # install serves one school. Defaults are the front end's sample school.
     SCHOOL_NAME = os.environ.get("SCHOOL_NAME") or "Greenfield Academy"

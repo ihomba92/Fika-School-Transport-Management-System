@@ -163,6 +163,8 @@ tags:
     description: Called by Safaricom, not by the front end.
   - name: Photos
     description: Children's and drivers' photos, behind signed URLs. Opened by the browser, not called by a service.
+  - name: Places
+    description: Street names for map pins (`places-service.js`). Any signed-in role.
 
 paths:
   # ── Auth ──────────────────────────────────────────────────────────────
@@ -784,6 +786,36 @@ paths:
       responses:
         '204': { description: Done. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  # ── Places ────────────────────────────────────────────────────────────
+  /places/address:
+    get:
+      tags: [Places]
+      operationId: getAddressAt
+      summary: A street name for a map pin
+      description: |
+        When a pin is placed (a tap, a drag, or "Use my location"), the form
+        fills in "Street, estate or building" with the street or building and
+        the estate or area, such as "Ngong Road, Adams Arcade". The person can
+        change it. Looked up in OpenStreetMap's Nominatim by the server, at
+        most once a second and once per spot (FR-2.2).
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: lng, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 } }
+      responses:
+        '200':
+          description: The address.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [address]
+                properties:
+                  address: { type: string, maxLength: 200, examples: ['Argwings Kodhek Road, Kilimani'] }
+        '204': { description: Nothing found there, or the service can't be reached. The person types it. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   # ── Driver ────────────────────────────────────────────────────────────
   /driver/day:
