@@ -27,6 +27,8 @@ export function ChildForm({ defaultValues, termFee, submitLabel, onSave }) {
     control,
     handleSubmit,
     setError,
+    setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(childSchema), defaultValues })
 
@@ -145,6 +147,8 @@ export function ChildForm({ defaultValues, termFee, submitLabel, onSave }) {
             label={t('Pickup point')}
             register={register}
             control={control}
+            setValue={setValue}
+            getValues={getValues}
             errors={errors}
           />
         </fieldset>
@@ -184,6 +188,8 @@ export function ChildForm({ defaultValues, termFee, submitLabel, onSave }) {
               label={t('Drop-off point')}
               register={register}
               control={control}
+              setValue={setValue}
+              getValues={getValues}
               errors={errors}
             />
           )}

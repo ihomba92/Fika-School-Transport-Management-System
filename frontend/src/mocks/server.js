@@ -4,6 +4,7 @@ import * as driver from './driver'
 import * as fleet from './fleet'
 import * as parent from './parent'
 import * as payments from './payments'
+import * as places from './places'
 import * as reports from './reports'
 
 // A stand-in for the Flask API, inside the browser. `api-client.js` sends
@@ -80,6 +81,9 @@ route('GET', '/parent/notifications', 'parent', () => parent.getNotifications())
 route('POST', '/parent/notifications/read', 'parent', () =>
   parent.markAllNotificationsRead(),
 )
+
+// ── Places ────────────────────────────────────────────────────────────
+route('GET', '/places/address', 'any', ({ query }) => places.addressAt(query))
 
 // ── Driver ────────────────────────────────────────────────────────────
 route('GET', '/driver/day', 'driver', () => driver.getDriverDay())

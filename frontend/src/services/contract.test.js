@@ -69,6 +69,7 @@ beforeAll(async () => {
     fleet: await import('./fleet-service'),
     payments: await import('./payments-service'),
     reports: await import('./reports-service'),
+    places: await import('./places-service'),
   }
 })
 
@@ -86,6 +87,12 @@ describe('parent', () => {
       '/parent/children/{childId}',
     )
     expectShape(await parent.getCurrentTerm(), '/parent/term')
+    // A pin near a sample stop gets its street (the mock's stand-in for
+    // OpenStreetMap); a pin out of town gets nothing.
+    expect(await services.places.getAddressAt([-1.2902, 36.78])).toBe(
+      'Argwings Kodhek Rd',
+    )
+    expect(await services.places.getAddressAt([-1.0, 37.5])).toBeNull()
   })
 
   test('trip, status, payments, notifications', async () => {
