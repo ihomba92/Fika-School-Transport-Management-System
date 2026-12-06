@@ -1083,8 +1083,9 @@ paths:
         Students on a route or waiting for one (applications are on their
         own screen). Filters as in `lib/student-filters.js`. `counts`
         are for all accepted students, not only the ones that match.
-        The mock returns every match; the API pages them (`page`,
-        `perPage`), and `total` stays the number of accepted students.
+        Students waiting for a route come first, then A–Z by name. One
+        page at a time (`page`, `perPage`): `matching` is how many match
+        the filters, and `total` stays the number of accepted students.
       parameters:
         - { name: search, in: query, schema: { type: string }, description: 'Name, grade, guardian name or phone; spaces ignored.' }
         - { name: grade, in: query, schema: { type: string, default: all }, description: '`all` or a grade.' }
@@ -1100,6 +1101,14 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/StudentList' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422':
+          description: |
+            A filter the screen never sends, in `fields`: "Choose a grade
+            from the list." (`grade`, `plan`, `fees`), "Choose a page from
+            1 up.", "Show between 1 and 200 students a page.", "Keep the
+            search to 100 characters or fewer." An empty value is `all`; an
+            unknown bus id finds no one.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
   /admin/students/{studentId}:
     parameters: [ { $ref: '#/components/parameters/StudentId' } ]
@@ -2725,9 +2734,10 @@ components:
         isFlagged: { type: boolean, description: Overdue past the grace period; removing them needs an admin. }
     StudentList:
       type: object
-      required: [students, total, counts, grades, buses]
+      required: [students, matching, total, counts, grades, buses]
       properties:
         students: { type: array, items: { $ref: '#/components/schemas/Student' } }
+        matching: { type: integer, description: 'Students matching the filters, across every page.' }
         total: { type: integer, description: All accepted students. }
         counts:
           type: object

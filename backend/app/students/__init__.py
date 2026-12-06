@@ -5,4 +5,4 @@ from flask import Blueprint
 
 bp = Blueprint("students", __name__, url_prefix="/api/v1")
 
-from app.students import applications, routes  # noqa: E402, F401  (register the routes on bp)
+from app.students import admin_students, applications, routes  # noqa: E402, F401  (register the routes on bp)

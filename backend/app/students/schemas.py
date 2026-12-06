@@ -4,7 +4,14 @@ sentence whether the browser or the server caught the problem."""
 
 import json
 
-from marshmallow import ValidationError, fields, post_load, validate, validates_schema
+from marshmallow import (
+    ValidationError,
+    fields,
+    post_load,
+    pre_load,
+    validate,
+    validates_schema,
+)
 
 from app.fleet.schemas import PhotoField
 from app.models.fleet import GRADES
@@ -136,3 +143,57 @@ class DeclineSchema(StrictSchema):
             "invalid": "Give the parent a reason.",
         },
     )
+
+
+# ── The Students page's query (Part 3) ────────────────────────────────────
+
+ALL = "all"
+PER_PAGE = 50
+PER_PAGE_MAX = 200
+
+
+class StudentFiltersSchema(StrictSchema):
+    """GET /admin/students?search=&grade=&plan=&bus=&fees=&page=&perPage=.
+    An empty value means "all", as when the screen clears a filter. The bus
+    is any text: a bus removed since the link was copied finds no one
+    rather than breaking the page."""
+
+    search = fields.String(
+        load_default="",
+        validate=validate.Length(max=100, error="Keep the search to 100 characters or fewer."),
+    )
+    grade = fields.String(
+        load_default=ALL,
+        validate=validate.OneOf([ALL, *GRADES], error="Choose a grade from the list."),
+    )
+    plan = fields.String(
+        load_default=ALL,
+        validate=validate.OneOf(
+            [ALL, *(p.value for p in Plan)], error="Choose a plan from the list."
+        ),
+    )
+    bus = fields.String(load_default=ALL, validate=validate.Length(max=40))
+    fees = fields.String(
+        load_default=ALL,
+        validate=validate.OneOf(
+            [ALL, "paid", "upcoming", "overdue"], error="Choose a fees status from the list."
+        ),
+    )
+    page = fields.Integer(
+        load_default=1,
+        strict=False,
+        validate=validate.Range(min=1, error="Choose a page from 1 up."),
+        error_messages={"invalid": "Choose a page from 1 up."},
+    )
+    perPage = fields.Integer(  # noqa: N815 (the contract's name)
+        load_default=PER_PAGE,
+        validate=validate.Range(
+            min=1, max=PER_PAGE_MAX, error="Show between 1 and 200 students a page."
+        ),
+        error_messages={"invalid": "Show between 1 and 200 students a page."},
+    )
+
+    @pre_load
+    def drop_empty(self, data, **kwargs):
+        """`grade=` is the same as leaving it out."""
+        return {k: v for k, v in data.items() if not (isinstance(v, str) and v.strip() == "")}
