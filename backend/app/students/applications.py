@@ -17,6 +17,7 @@ from app.students.schemas import DeclineSchema
 
 admin_only = role_required(Role.ADMIN)
 
+NOT_FOUND = "We could not find that student."
 ALREADY_HANDLED = "This application has already been handled. Reload to see the latest."
 
 
@@ -70,7 +71,7 @@ def decide(student_id, change, event, **details):
         db.select(Student).where(Student.id == student_id).with_for_update()
     )
     if student is None:
-        raise ApiError(404, "NOT_FOUND", "We could not find that student.")
+        raise ApiError(404, "NOT_FOUND", NOT_FOUND)
     try:
         change(student)
     except AlreadyHandled:

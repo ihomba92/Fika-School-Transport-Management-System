@@ -1,0 +1,188 @@
+"""The office's Students page and one student's page (Module 2, Part 3):
+GET /admin/students and GET /admin/students/{id} (api/openapi.yaml,
+Admin · Today). Putting a student on a bus is Module 4."""
+
+from flask import current_app, request
+from sqlalchemy import func
+from sqlalchemy.orm import selectinload
+
+from app.clock import now
+from app.errors import ApiError
+from app.extensions import db
+from app.fleet.routes import all_buses, week_rows
+from app.fleet.shifts import school_week
+from app.fleet.trip_times import NAIROBI, trip_for
+from app.models import Bus, PlaceKind, Plan, Role, Route, Stage, Student, User
+from app.photos import photo_url
+from app.security import role_required
+from app.students import bp
+from app.students.applications import NOT_FOUND
+from app.students.listing import (
+    ACCEPTED,
+    bus_loads,
+    filter_conditions,
+    list_order,
+    page_window,
+    school_order,
+)
+from app.students.routes import active_trips
+from app.students.rules import nairobi_day
+from app.students.schemas import StudentFiltersSchema
+from app.terms import not_billed
+
+admin_only = role_required(Role.ADMIN)
+
+IS_APPLICATION = "This child is an application, not a student yet. See New applications."
+
+
+def student_json(student, trips, routes, buses):
+    """The contract's Student. `routes` and `buses` are by id, loaded once
+    for the whole page rather than once per student."""
+    runs = student.plan.runs
+
+    def trip(run):
+        return trip_for(trips, run, student.grade) if run in runs else None
+
+    def route(route_id):
+        found = routes.get(route_id)
+        return {"id": found.id, "name": found.name} if found else None
+
+    def bus(bus_id):
+        found = buses.get(bus_id)
+        return found.to_dict() if found else None
+
+    pickup = student.place(PlaceKind.PICKUP)
+    dropoff = student.place(PlaceKind.DROPOFF)
+    return {
+        "id": student.id,
+        "name": student.name,
+        "grade": student.grade,
+        "photoUrl": photo_url(student.photo_key),
+        "plan": student.plan.value,
+        "guardian": {"name": student.parent.name, "phone": student.parent.phone},
+        "pickup": pickup.to_dict() if pickup else None,
+        "dropoff": dropoff.to_dict() if dropoff else None,
+        "stage": student.stage.value,
+        "morningRouteId": student.morning_route_id,
+        "morningBusId": student.morning_bus_id,
+        "eveningRouteId": student.evening_route_id,
+        "eveningBusId": student.evening_bus_id,
+        "morningTrip": trip("morning"),
+        "eveningTrip": trip("evening"),
+        "morningRoute": route(student.morning_route_id),
+        "eveningRoute": route(student.evening_route_id),
+        "morningBus": bus(student.morning_bus_id),
+        "eveningBus": bus(student.evening_bus_id),
+        "application": {
+            "submittedOn": nairobi_day(student.applied_at),
+            "decidedOn": nairobi_day(student.decided_at),
+        },
+        # Module 7 fills in fees and flags (decided 6 Dec 2026).
+        "fees": not_billed(),
+        "isFlagged": False,
+    }
+
+
+def by_id(model):
+    return {row.id: row for row in db.session.scalars(db.select(model))}
+
+
+def accepted_count(*conditions):
+    query = db.select(func.count()).select_from(Student).where(Student.stage.in_(ACCEPTED))
+    return db.session.scalar(query.where(*conditions))
+
+
+@bp.get("/admin/students")
+@admin_only
+def list_students():
+    """One page of accepted students matching the filters (FR-2.5)."""
+    filters = StudentFiltersSchema().load(request.args.to_dict())
+    matches = (
+        db.select(Student)
+        .join(User, Student.parent_id == User.id)
+        .where(*filter_conditions(filters))
+    )
+    matching = db.session.scalar(db.select(func.count()).select_from(matches.subquery()))
+    offset, _ = page_window(filters["page"], filters["perPage"], matching)
+    students = db.session.scalars(
+        matches.options(selectinload(Student.places), selectinload(Student.parent))
+        .order_by(*list_order())
+        .offset(offset)
+        .limit(filters["perPage"])
+    ).all()
+
+    trips, routes, buses = active_trips(), by_id(Route), by_id(Bus)
+    plans = dict(
+        db.session.execute(
+            db.select(Student.plan, func.count())
+            .where(Student.stage.in_(ACCEPTED))
+            .group_by(Student.plan)
+        ).all()
+    )
+    grades = db.session.scalars(
+        db.select(Student.grade).where(Student.stage.in_(ACCEPTED)).distinct()
+    ).all()
+    return {
+        "students": [student_json(s, trips, routes, buses) for s in students],
+        "matching": matching,
+        "total": accepted_count(),
+        "counts": {
+            "onRoute": accepted_count(Student.stage == Stage.ON_ROUTE),
+            "needsRoute": accepted_count(Student.stage == Stage.NEEDS_ROUTE),
+            "applications": db.session.scalar(
+                db.select(func.count()).select_from(Student).where(Student.stage == Stage.APPLIED)
+            ),
+            "flagged": 0,  # Module 7
+            "plans": {plan.value: plans.get(plan, 0) for plan in Plan},
+        },
+        "grades": school_order(grades),
+        "buses": [{"id": b.id, "number": b.number} for b in all_buses()],
+    }
+
+
+@bp.get("/admin/students/<student_id>")
+@admin_only
+def get_student(student_id):
+    """One student, with every route and bus they could be put on, and this
+    week's shifts so the page can warn when a bus isn't usually on a route."""
+    student = db.session.get(Student, student_id)
+    if student is None:
+        raise ApiError(404, "NOT_FOUND", NOT_FOUND)
+    if student.stage not in ACCEPTED:
+        raise ApiError(409, "IS_APPLICATION", IS_APPLICATION)
+
+    trips, routes, buses = active_trips(), by_id(Route), by_id(Bus)
+    riders = db.session.execute(
+        db.select(
+            Student.grade, Student.plan, Student.morning_bus_id, Student.evening_bus_id
+        ).where(Student.stage == Stage.ON_ROUTE)
+    ).all()
+    loads = bus_loads(riders, trips)
+    today = now().astimezone(NAIROBI).date()
+    week = school_week(today)
+    ordered_buses = all_buses()
+    runs = student.plan.runs
+    return {
+        "student": student_json(student, trips, routes, buses),
+        "today": {
+            "date": today.isoformat(),
+            # Module 6 (live trips) fills these in (decided 6 Dec 2026).
+            "absence": None,
+            "ride": None,
+            "trips": {
+                run: trip_for(trips, run, student.grade) if run in runs else None
+                for run in ("morning", "evening")
+            },
+        },
+        "routeOptions": [
+            {"id": r.id, "name": r.name}
+            for r in sorted(routes.values(), key=lambda r: r.name.lower())
+        ],
+        "busOptions": [
+            {"id": b.id, "number": b.number, "seats": b.seats, "load": loads.get(b.id, {})}
+            for b in ordered_buses
+        ],
+        "week": [day.isoformat() for day in week],
+        "shifts": week_rows(week, trips, ordered_buses),
+        "officePhone": current_app.config["OFFICE_PHONE"],
+    }

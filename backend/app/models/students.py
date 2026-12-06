@@ -91,9 +91,10 @@ class Student(db.Model):
     # The route and bus for each run (Module 4 places them). A run outside
     # the plan stays empty.
     morning_route_id: Mapped[str | None] = mapped_column(ForeignKey("routes.id"))
-    morning_bus_id: Mapped[str | None] = mapped_column(ForeignKey("buses.id"))
+    # Indexed: the Students page filters by bus, and seats used are counted per bus.
+    morning_bus_id: Mapped[str | None] = mapped_column(ForeignKey("buses.id"), index=True)
     evening_route_id: Mapped[str | None] = mapped_column(ForeignKey("routes.id"))
-    evening_bus_id: Mapped[str | None] = mapped_column(ForeignKey("buses.id"))
+    evening_bus_id: Mapped[str | None] = mapped_column(ForeignKey("buses.id"), index=True)
 
     applied_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # When the office accepted or declined the application.

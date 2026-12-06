@@ -156,3 +156,23 @@ def test_the_database_refuses_a_half_made_decision(app, application, stage, reas
     with pytest.raises(IntegrityError):
         db.session.commit()
     db.session.rollback()
+
+
+# ── Part 3: what the Students page needs ──────────────────────────────────
+
+
+def test_students_are_found_by_bus_without_reading_every_row(app):
+    indexes = {i.name for i in Student.__table__.indexes}
+    assert {"ix_students_morning_bus_id", "ix_students_evening_bus_id"} <= indexes
+
+
+def test_the_office_phone_is_a_kenyan_number(monkeypatch):
+    from app.config import _phone
+
+    monkeypatch.setenv("OFFICE_PHONE", "0722 118 340")
+    assert _phone("OFFICE_PHONE", "+254709112200") == "+254722118340"
+    monkeypatch.delenv("OFFICE_PHONE")
+    assert _phone("OFFICE_PHONE", "+254709112200") == "+254709112200"
+    monkeypatch.setenv("OFFICE_PHONE", "12345")
+    with pytest.raises(RuntimeError, match="OFFICE_PHONE must be a Kenyan phone"):
+        _phone("OFFICE_PHONE", "+254709112200")

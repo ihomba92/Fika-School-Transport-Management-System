@@ -9,6 +9,7 @@ import {
   Search,
 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
+import { toast } from 'sonner'
 import { PlanBadge } from '@/components/admin/plan-badge'
 import { StatCard } from '@/components/admin/stat-card'
 import { StudentFeeBadge } from '@/components/admin/student-fee-badge'
@@ -46,12 +47,15 @@ export function AdminStudentsPage() {
   }
   const page = Number(params.get('page') ?? 1)
   const [searchText, setSearchText] = useState(params.get('q') ?? '')
+  const [isExporting, setIsExporting] = useState(false)
   const search = useDebouncedValue(searchText.trim())
 
+  // The server pages the list (decided 6 Dec 2026): ask for one page.
   const filterKey = JSON.stringify({ ...filters, search })
   const load = useCallback(
-    () => listStudents(JSON.parse(filterKey)),
-    [filterKey],
+    () =>
+      listStudents({ ...JSON.parse(filterKey), page, perPage: PAGE_SIZE }),
+    [filterKey, page],
   )
   const result = useServiceData(load)
 
@@ -72,13 +76,11 @@ export function AdminStudentsPage() {
   if (result.status === 'error') return <LoadError onRetry={result.reload} />
   if (!result.data) return <PageLoading />
 
-  const { students, total, counts, grades, buses } = result.data
-  const pageCount = Math.max(1, Math.ceil(students.length / PAGE_SIZE))
+  const { students, matching, total, counts, grades, buses } = result.data
+  const pageCount = Math.max(1, Math.ceil(matching / PAGE_SIZE))
+  // A page past the end: the server sent the last one.
   const currentPage = Math.min(page, pageCount)
-  const shown = students.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  )
+  const shown = students
 
   return (
     <div className="flex flex-col gap-6">
@@ -91,7 +93,17 @@ export function AdminStudentsPage() {
         <Button
           variant="outline"
           className="h-11 rounded-full px-5"
-          onClick={() => downloadCsv(students)}
+          disabled={isExporting}
+          onClick={async () => {
+            setIsExporting(true)
+            try {
+              await downloadCsv({ ...filters, search })
+            } catch {
+              toast.error('We couldn’t export the students. Try again.')
+            } finally {
+              setIsExporting(false)
+            }
+          }}
         >
           <Download aria-hidden="true" />
           Export CSV
@@ -215,7 +227,7 @@ export function AdminStudentsPage() {
         <div className="relative overflow-x-auto">
           <table className="w-full min-w-[960px] text-sm">
             <caption className="sr-only">
-              Students, {students.length} matching the filters
+              Students, {matching} matching the filters
             </caption>
             <thead className="border-b bg-muted/50 text-left font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
               <tr>
@@ -317,7 +329,7 @@ export function AdminStudentsPage() {
           className="flex flex-wrap items-center justify-between gap-3 border-t p-4 text-sm"
         >
           <span className="text-muted-foreground">
-            Showing {shown.length} of {students.length} students
+            Showing {shown.length} of {matching} students
           </span>
           <span className="flex items-center gap-2">
             <Button
@@ -383,8 +395,23 @@ function BusCell({ student, run }) {
   return <span className="font-semibold">{bus.number}</span>
 }
 
-// Downloads the filtered list, for spreadsheets or printing.
-function downloadCsv(students) {
+// Downloads every student matching the filters, not only this page, for
+// spreadsheets or printing. Asks the server page by page.
+const EXPORT_PAGE = 200
+
+async function allMatching(filters) {
+  const students = []
+  for (let page = 1; ; page += 1) {
+    const result = await listStudents({ ...filters, page, perPage: EXPORT_PAGE })
+    students.push(...result.students)
+    if (students.length >= result.matching || result.students.length === 0) {
+      return students
+    }
+  }
+}
+
+async function downloadCsv(filters) {
+  const students = await allMatching(filters)
   const rows = [
     [
       'Student',

@@ -138,6 +138,8 @@ route('GET', '/admin/students', 'admin', ({ query }) =>
     plan: query.plan ?? 'all',
     bus: query.bus ?? 'all',
     fees: query.fees ?? 'all',
+    page: query.page ?? 1,
+    perPage: query.perPage ?? 50,
   }),
 )
 route('GET', '/admin/students/{studentId}', 'admin', ({ params }) =>

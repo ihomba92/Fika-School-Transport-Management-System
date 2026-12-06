@@ -4,11 +4,22 @@
 """
 
 import os
+import re
 from datetime import timedelta
 
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+def _phone(name, default):
+    """A Kenyan phone in +254 form; a mistyped one stops the app at start."""
+    value = (os.environ.get(name) or default).replace(" ", "")
+    if value.startswith("0"):
+        value = "+254" + value[1:]
+    if not re.fullmatch(r"\+254[17]\d{8}", value):
+        raise RuntimeError(f"{name} must be a Kenyan phone, like +254709112200 or 0709 112200.")
+    return value
 
 
 def _position(name, default):
@@ -72,6 +83,8 @@ class Config:
     SCHOOL_NAME = os.environ.get("SCHOOL_NAME") or "Greenfield Academy"
     SCHOOL_POSITION = _position("SCHOOL_POSITION", [-1.2805, 36.769])
     SCHOOL_DROP_OFF_NOTE = os.environ.get("SCHOOL_DROP_OFF_NOTE") or "Drop-off at main gate"
+    # The transport office's phone, shown on a student's page and to drivers.
+    OFFICE_PHONE = _phone("OFFICE_PHONE", "+254709112200")
 
     # Too many sign-in attempts from one place get 429 (app/extensions.py).
     RATELIMIT_ENABLED = _flag("RATELIMIT_ENABLED", True)

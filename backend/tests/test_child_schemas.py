@@ -9,7 +9,12 @@ from test_photos import upload
 
 from app.errors import _first_messages
 from app.models.students import PlaceKind, Plan
-from app.students.schemas import ChildSchema, DeclineSchema, NewChildSchema
+from app.students.schemas import (
+    ChildSchema,
+    DeclineSchema,
+    NewChildSchema,
+    StudentFiltersSchema,
+)
 
 home = {
     "address": "Argwings Kodhek Rd, Kilimani",
@@ -119,3 +124,55 @@ def test_a_decline_needs_a_reason():
     assert DeclineSchema().load({"reason": "Too far.", "stage": "on-route"}) == {
         "reason": "Too far."
     }
+
+
+# ── The Students page's query (Part 3) ────────────────────────────────────
+
+
+def test_no_query_means_every_student_first_page():
+    assert StudentFiltersSchema().load({}) == {
+        "search": "",
+        "grade": "all",
+        "plan": "all",
+        "bus": "all",
+        "fees": "all",
+        "page": 1,
+        "perPage": 50,
+    }
+
+
+def test_the_query_arrives_as_text():
+    # Query strings are text: numbers are read from it, empty values are "all".
+    loaded = StudentFiltersSchema().load(
+        {"search": " Jane ", "grade": "Grade 4", "plan": "", "bus": "bus-03",
+         "page": "3", "perPage": "10", "sort": "name"}
+    )  # fmt: skip
+    assert loaded == {
+        "search": "Jane",
+        "grade": "Grade 4",
+        "plan": "all",
+        "bus": "bus-03",
+        "fees": "all",
+        "page": 3,
+        "perPage": 10,
+    }
+
+
+def test_a_removed_bus_finds_no_one_rather_than_failing():
+    assert StudentFiltersSchema().load({"bus": "bus-99"})["bus"] == "bus-99"
+
+
+@pytest.mark.parametrize(
+    ("query", "problem"),
+    [
+        ({"grade": "Grade 12"}, {"grade": "Choose a grade from the list."}),
+        ({"plan": "weekends"}, {"plan": "Choose a plan from the list."}),
+        ({"fees": "late"}, {"fees": "Choose a fees status from the list."}),
+        ({"page": "0"}, {"page": "Choose a page from 1 up."}),
+        ({"page": "two"}, {"page": "Choose a page from 1 up."}),
+        ({"perPage": "500"}, {"perPage": "Show between 1 and 200 students a page."}),
+        ({"search": "x" * 101}, {"search": "Keep the search to 100 characters or fewer."}),
+    ],
+)
+def test_a_value_the_page_never_sends_is_refused(query, problem):
+    assert problems(query, StudentFiltersSchema) == problem
