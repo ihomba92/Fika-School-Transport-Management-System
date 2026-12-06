@@ -162,13 +162,29 @@ export async function getAdminOverview() {
 // with their routes, buses and fees, filtered (FR-2.5). Applications live
 // on their own screen. The real API pages the results on the server; the
 // mock returns them all.
+function listOrder(a, b) {
+  const waiting = (s) => (s.stage === 'needs-route' ? 0 : 1)
+  return (
+    waiting(a) - waiting(b) ||
+    a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) ||
+    a.id.localeCompare(b.id)
+  )
+}
+
 export async function listStudents(filters) {
   await simulateNetwork(250)
   const students = store.students
     .filter((s) => s.stage === 'on-route' || s.stage === 'needs-route')
     .map(withDetails)
+  // As the server: waiting for a route first, then A–Z, one page at a time
+  // (a page past the end gives the last page).
+  const matches = filterStudents(students, filters).sort(listOrder)
+  const perPage = Number(filters.perPage ?? 50)
+  const pageCount = Math.max(1, Math.ceil(matches.length / perPage))
+  const page = Math.min(Math.max(Number(filters.page ?? 1), 1), pageCount)
   return {
-    students: filterStudents(students, filters),
+    students: matches.slice((page - 1) * perPage, page * perPage),
+    matching: matches.length,
     total: students.length,
     counts: {
       onRoute: byStage(students, 'on-route').length,
