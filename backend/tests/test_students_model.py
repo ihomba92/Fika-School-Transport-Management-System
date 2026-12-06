@@ -7,7 +7,17 @@ from sqlalchemy.exc import IntegrityError
 
 from app.cli import seed_sample_fleet, seed_sample_routes, seed_sample_students
 from app.extensions import db
-from app.models import AlreadyHandled, Place, PlaceKind, Plan, Role, Stage, Student, User
+from app.models import (
+    AlreadyHandled,
+    NotAccepted,
+    Place,
+    PlaceKind,
+    Plan,
+    Role,
+    Stage,
+    Student,
+    User,
+)
 
 
 @pytest.fixture
@@ -176,3 +186,43 @@ def test_the_office_phone_is_a_kenyan_number(monkeypatch):
     monkeypatch.setenv("OFFICE_PHONE", "12345")
     with pytest.raises(RuntimeError, match="OFFICE_PHONE must be a Kenyan phone"):
         _phone("OFFICE_PHONE", "+254709112200")
+
+
+# ── Part 4: placed on a route ─────────────────────────────────────────────
+
+
+def test_an_accepted_child_waits_for_a_first_route(app, application):
+    application.accept(NOON)
+    assert application.awaits_first_route
+    application.place_on_route(NOON)
+    db.session.commit()
+    assert application.stage == Stage.ON_ROUTE
+    assert application.joined_at == NOON
+    assert not application.awaits_first_route
+
+
+def test_moving_to_another_route_keeps_the_day_they_joined(app, application):
+    application.accept(NOON)
+    application.place_on_route(NOON)
+    application.place_on_route(NOON + timedelta(days=30))
+    assert application.joined_at == NOON
+
+
+def test_an_application_cant_be_put_on_a_route(app, application):
+    with pytest.raises(NotAccepted):
+        application.place_on_route(NOON)
+
+
+def test_the_sample_school_starts_with_six_children_waiting_on_their_cards(app, sample_students):
+    waiting = [s for s in db.session.scalars(db.select(Student)) if s.awaits_first_route]
+    assert len(waiting) == 6
+    on_route = db.session.scalars(db.select(Student).where(Student.stage == Stage.ON_ROUTE))
+    assert all(s.joined_at for s in on_route)
+
+
+def test_the_database_refuses_on_route_without_a_joined_date(app, application):
+    application.accept(NOON)
+    application.stage = Stage.ON_ROUTE
+    with pytest.raises(IntegrityError):
+        db.session.commit()
+    db.session.rollback()
