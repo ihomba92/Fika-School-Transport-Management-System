@@ -253,6 +253,10 @@ def seed_sample_students():
             decided_at=_at_nairobi_noon(sample["decidedOn"])
             or (now() if stage != Stage.APPLIED else None),
         )
+        # On a route since they were accepted. The 6 accepted children
+        # without a route wait on New applications for theirs (Part 4).
+        if stage == Stage.ON_ROUTE:
+            student.joined_at = student.decided_at
         # One place in the sample: the pickup, the drop-off, or both (the
         # same place), as the plan needs.
         where = sample["place"]

@@ -45,6 +45,10 @@ class AlreadyHandled(Exception):
     decided first, or the screen is out of date."""
 
 
+class NotAccepted(Exception):
+    """Only an accepted student can be put on a route."""
+
+
 class PlaceKind(str, enum.Enum):
     PICKUP = "pickup"  # where the morning run picks the child up
     DROPOFF = "dropoff"  # where the evening run drops them off
@@ -68,6 +72,12 @@ class Student(db.Model):
         ),
         CheckConstraint(
             "(stage = 'applied') = (decided_at IS NULL)", name="decided_unless_applied"
+        ),
+        # On a route means placed at least once; only accepted students are.
+        CheckConstraint("stage <> 'on-route' OR joined_at IS NOT NULL", name="on_route_has_joined"),
+        CheckConstraint(
+            "joined_at IS NULL OR stage IN ('needs-route', 'on-route')",
+            name="joined_only_when_accepted",
         ),
     )
 
@@ -99,6 +109,9 @@ class Student(db.Model):
     applied_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # When the office accepted or declined the application.
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The first time the office put them on a route (Part 4). Until then an
+    # accepted child waits on their application card, not in Students.
+    joined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The last change of plan (FR-2.4) and of the pickup or drop-off places
     # (FR-2.2), each allowed once a month on its own (decided 3 Dec 2026).
     # The first plan and places don't count.
@@ -150,6 +163,20 @@ class Student(db.Model):
         self._expect(Stage.DECLINED)
         self._undecide()
         self.applied_at = at
+
+    @property
+    def awaits_first_route(self):
+        """Accepted, never placed: still on the New applications screen."""
+        return self.stage == Stage.NEEDS_ROUTE and self.joined_at is None
+
+    def place_on_route(self, at):
+        """The office saved their routes (Part 4). The first time, they join
+        the Students list and start paying from that day (Module 7)."""
+        if self.stage not in (Stage.NEEDS_ROUTE, Stage.ON_ROUTE):
+            raise NotAccepted(self.id)
+        self.stage = Stage.ON_ROUTE
+        if self.joined_at is None:
+            self.joined_at = at
 
     def _undecide(self):
         self.stage = Stage.APPLIED
