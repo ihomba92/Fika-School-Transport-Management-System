@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { AlertTriangle, Bus, Loader2, MapPin } from 'lucide-react'
 import { toast } from 'sonner'
 import { LoadError } from '@/components/common/load-error'
@@ -139,7 +139,9 @@ function samePin(a, b) {
 
 function RunChoice({ run, placement, value, option, sameStopAsPickup, onChange }) {
   const { trip, place, options } = placement
-  const id = `${run}-route`
+  // Unique on the page: New applications shows one card per accepted child,
+  // and a label must find its own card's menu, not the first on the page.
+  const id = `${useId()}-${run}-route`
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm font-semibold">
