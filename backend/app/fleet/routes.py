@@ -268,13 +268,19 @@ def get_fleet():
 
 
 def students_at_stop(stop_id):
-    """How many students are picked up or dropped off at a stop.
+    """How many children's pickup or drop-off places use a stop. Guards
+    removing a stop (STOP_IN_USE) and fills the editor's studentCount."""
+    from app.models import Place  # Students: imported here to keep Fleet first
 
-    Always 0 until students exist (Module 2), which replaces this with a
-    count. It already guards removing a stop (STOP_IN_USE) and fills the
-    editor's studentCount, so neither changes then.
-    """
-    return 0
+    return db.session.scalar(
+        db.select(db.func.count()).select_from(Place).where(Place.stop_id == stop_id)
+    )
+
+
+def route_stretches(route):
+    """{id, name, stretches}: how many stretches the route is split into."""
+    stretches = max((stop.stretch for stop in route.stops), default=1)
+    return {"id": route.id, "name": route.name, "stretches": stretches}
 
 
 def route_or_404(route_id):
@@ -414,6 +420,10 @@ def save_stops(route, sent):
         stop.landmark = values["landmark"]
         stop.latitude, stop.longitude = values["position"]
         stop.arrives_at = values["arrives_at"]
+        if values.get("stretch"):
+            stop.stretch = values["stretch"]
+        elif stop.stretch is None:
+            stop.stretch = 1
         stops.append(stop)
     route.stops = stops  # delete-orphan removes the stops left out
 
@@ -518,7 +528,10 @@ def get_schedule():
             {"id": str(u.id), "name": u.name, "photoUrl": driver_json(u)["photoUrl"]}
             for u in active_drivers()
         ],
-        "routes": [route_ref(r) for r in db.session.scalars(db.select(Route).order_by(Route.name))],
+        # Each route with how many stretches it is split into (decided 7 Dec 2026).
+        "routes": [
+            route_stretches(r) for r in db.session.scalars(db.select(Route).order_by(Route.name))
+        ],
         # Students arrive in Module 2; until then nobody rides.
         "students": [],
     }
@@ -570,7 +583,12 @@ def save_shift(day, trip_id):
             raise ApiError(404, "NOT_FOUND", "Unknown route.")
 
     rows = [
-        {"busId": r["bus_id"], "driverId": r["driver_id"], "routeId": r["route_id"]}
+        {
+            "busId": r["bus_id"],
+            "driverId": r["driver_id"],
+            "routeId": r["route_id"],
+            "stretch": r["stretch"],
+        }
         for r in values["rows"]
     ]
     errors = check_shift(
@@ -578,8 +596,8 @@ def save_shift(day, trip_id):
         trip,
         [bus.to_dict() for bus in buses.values()],
         [{"id": key, "name": user.name} for key, user in drivers.items()],
-        [],  # route notes need students (Module 2); they never refuse a save
-        [],
+        [route_stretches(route) for route in db.session.scalars(db.select(Route))],
+        [],  # student notes are the Schedule screen's; they never refuse a save
     )["errors"]
     if errors:
         raise ApiError(409, "SHIFT_INVALID", next(iter(errors.values())))
@@ -593,6 +611,7 @@ def save_shift(day, trip_id):
                 bus_id=r["bus_id"],
                 driver_id=drivers[r["driver_id"]].id if r["driver_id"] else None,
                 route_id=r["route_id"],
+                stretch=r["stretch"] if r["route_id"] else 1,
             )
         )
     db.session.commit()
@@ -627,6 +646,7 @@ def copy_shift_to_rest_of_week(day, trip_id):
                     bus_id=row.bus_id,
                     driver_id=row.driver_id,
                     route_id=row.route_id,
+                    stretch=row.stretch,
                 )
             )
     db.session.commit()

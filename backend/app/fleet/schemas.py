@@ -219,6 +219,15 @@ class StopFormSchema(StrictSchema):
     )
     time = clock_field()
     position = Position(required=True)
+    # Which stretch of a split route the stop is on (decided 7 Dec 2026).
+    # Left out, a kept stop keeps its stretch and a new one joins stretch 1.
+    stretch = fields.Integer(
+        load_default=None,
+        allow_none=True,
+        strict=True,
+        validate=validate.Range(min=1, max=9, error="Choose a stretch from 1 to 9"),
+        error_messages={"invalid": "Choose a stretch from 1 to 9"},
+    )
 
     @post_load
     def empty_is_none(self, data, **kwargs):
@@ -270,6 +279,24 @@ class RouteSchema(StrictSchema):
         if errors:
             raise ValidationError(errors)
 
+    @validates_schema(skip_on_field_errors=False, pass_original=True)
+    def stretches_in_order(self, data, original, **kwargs):
+        """Stretches run along the route: 1 from the first stop, then 2, and
+        so on, never back, never skipping one."""
+        stops = original.get("stops") if isinstance(original, dict) else None
+        if not isinstance(stops, list):
+            return
+        expected = 1
+        for index, stop in enumerate(stops):
+            stretch = stop.get("stretch") if isinstance(stop, dict) else None
+            if not isinstance(stretch, int) or isinstance(stretch, bool):
+                continue
+            if stretch not in (expected, expected + 1) or (index == 0 and stretch != 1):
+                raise ValidationError(
+                    {"stops": {index: {"stretch": [STRETCH_ORDER.format(n=expected)]}}}
+                )
+            expected = stretch
+
     @post_load
     def to_table_values(self, data, **kwargs):
         """Times as datetime.time, as the tables store them."""
@@ -277,6 +304,9 @@ class RouteSchema(StrictSchema):
         for stop in data["stops"]:
             stop["arrives_at"] = datetime.time.fromisoformat(stop.pop("time"))
         return data
+
+
+STRETCH_ORDER = "Stretches run along the route: keep this on stretch {n} or the next one"
 
 
 def _is_clock(value):
@@ -303,6 +333,16 @@ class ShiftRowSchema(StrictSchema):
     )
     driver_id = optional_id("driverId")
     route_id = optional_id("routeId")
+    # The stretch of the route this bus runs; 1 for a route not split.
+    stretch = fields.Integer(
+        load_default=1,
+        strict=True,
+        validate=validate.Range(min=1, max=9, error="Choose a stretch from the list"),
+        error_messages={
+            "invalid": "Choose a stretch from the list",
+            "null": "Choose a stretch from the list",
+        },
+    )
 
     @post_load
     def empty_is_none(self, data, **kwargs):

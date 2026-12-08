@@ -5,7 +5,7 @@ import pytest
 
 from app.cli import seed_sample_fleet, seed_sample_routes, seed_sample_students
 from app.extensions import db
-from app.models import Student, User
+from app.models import Stage, Student, User
 from app.students.listing import (
     bus_loads,
     filter_conditions,
@@ -94,11 +94,20 @@ def found(**filters):
 
 def test_only_accepted_students_are_listed(school):
     everyone = found()
-    assert len(everyone) == 185  # 188 sample children less 3 applications
-    assert "waiting-9" not in everyone
+    # 188 sample children less 3 applications and 6 accepted ones still
+    # waiting on their cards for a first route (Part 4).
+    assert len(everyone) == 179
+    assert "waiting-9" not in everyone and "waiting-1" not in everyone
 
 
 def test_waiting_for_a_route_first_then_a_to_z(school):
+    taken_off = db.session.scalars(
+        db.select(Student).where(Student.stage == Stage.ON_ROUTE).order_by(Student.id).limit(6)
+    ).all()
+    for student in taken_off:  # as Module 7 will for fees
+        student.stage = Stage.NEEDS_ROUTE
+        student.morning_route_id = student.evening_route_id = None
+    db.session.commit()
     everyone = found()
     names = db.session.execute(
         db.select(Student.id, Student.name, Student.stage).where(Student.id.in_(everyone[:8]))
@@ -128,12 +137,11 @@ def test_the_filters_combine(school):
     morning = found(plan="morning")
     both = found(grade="Grade 4", plan="morning")
     assert set(both) == set(grade_4) & set(morning)
-    assert found(bus="needs-route") == found()[:6]
-    on_bus = found(bus="bus-03")
-    assert on_bus and all(
-        "bus-03" in (s.morning_bus_id, s.evening_bus_id)
-        for s in (db.session.get(Student, i) for i in on_bus)
-    )
+    assert found(bus="needs-route") == []  # waiting for a first route: on their cards
+    # A bus's riders come from the Schedule (decided 7 Dec 2026); the
+    # endpoint works them out and the filter keeps those ids.
+    assert found(bus="bus-03", riders_of_bus=["wanjiku", "waiting-9"]) == ["wanjiku"]
+    assert found(bus="bus-03") == []
 
 
 def test_no_one_matches_a_fees_filter_before_module_7(school):

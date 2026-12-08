@@ -171,9 +171,15 @@ def test_the_database_refuses_a_half_made_decision(app, application, stage, reas
 # ── Part 3: what the Students page needs ──────────────────────────────────
 
 
-def test_students_are_found_by_bus_without_reading_every_row(app):
+def test_students_are_found_by_route_without_reading_every_row(app):
     indexes = {i.name for i in Student.__table__.indexes}
-    assert {"ix_students_morning_bus_id", "ix_students_evening_bus_id"} <= indexes
+    assert {"ix_students_morning_route_id", "ix_students_evening_route_id"} <= indexes
+
+
+def test_a_student_has_a_route_but_never_a_bus_of_their_own(app):
+    # The bus comes from the Schedule (decided 7 Dec 2026).
+    assert not hasattr(Student, "morning_bus_id")
+    assert not hasattr(Student, "evening_bus_id")
 
 
 def test_the_office_phone_is_a_kenyan_number(monkeypatch):

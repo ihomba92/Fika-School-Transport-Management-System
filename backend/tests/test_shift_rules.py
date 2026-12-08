@@ -104,8 +104,8 @@ students = [
 ]
 
 
-def row(bus_id, driver_id, route_id):
-    return {"busId": bus_id, "driverId": driver_id, "routeId": route_id}
+def row(bus_id, driver_id, route_id, stretch=1):
+    return {"busId": bus_id, "driverId": driver_id, "routeId": route_id, "stretch": stretch}
 
 
 def check(rows, trip=senior_pickup):
@@ -123,9 +123,24 @@ def test_refuses_one_driver_on_two_buses():
     assert result["errors"] == {"bus-02": "Mary Achieng is already on Bus 01."}
 
 
-def test_allows_two_buses_on_one_route():
+def test_refuses_two_buses_on_one_route_not_split():
+    # One bus per stretch of a route (decided 7 Dec 2026).
     result = check([row("bus-01", "mary", "ruaka"), row("bus-02", "john", "ruaka")])
-    assert result["errors"] == {}
+    assert result["errors"] == {"bus-02": "Ruaka route already has Bus 01."}
+
+
+def test_a_split_route_takes_a_bus_per_stretch():
+    split = [{"id": "ruaka", "name": "Ruaka route", "stretches": 2}]
+    rows = [row("bus-01", "mary", "ruaka", 1), row("bus-02", "john", "ruaka", 2)]
+    assert check_shift(rows, senior_pickup, buses, drivers, split, [])["errors"] == {}
+    twice = [row("bus-01", "mary", "ruaka", 2), row("bus-02", "john", "ruaka", 2)]
+    assert check_shift(twice, senior_pickup, buses, drivers, split, [])["errors"] == {
+        "bus-02": "Ruaka route stretch 2 already has Bus 01."
+    }
+    beyond = [row("bus-01", "mary", "ruaka", 3)]
+    assert check_shift(beyond, senior_pickup, buses, drivers, split, [])["errors"] == {
+        "bus-01": "Ruaka route has 2 stretches."
+    }
 
 
 def test_warns_about_seats_missing_drivers_and_students_on_another_route():

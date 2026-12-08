@@ -131,7 +131,12 @@ const students = [
   // A junior on Bus 01: rides the junior pickup, not the senior one.
   student('f', 'bus-01', 'lavington', 'PP2'),
 ]
-const row = (busId, driverId, routeId) => ({ busId, driverId, routeId })
+const row = (busId, driverId, routeId, stretch = 1) => ({
+  busId,
+  driverId,
+  routeId,
+  stretch,
+})
 const check = (rows, trip = seniorPickup) =>
   checkShift({ rows, trip, buses, drivers, routes, students })
 
@@ -154,12 +159,32 @@ describe('checkShift', () => {
     })
   })
 
-  it('allows two buses on one route', () => {
+  // One bus per stretch of a route (decided 7 Dec 2026), as the server.
+  it('refuses two buses on one route that is not split', () => {
     const result = check([
       row('bus-01', 'mary', 'ruaka'),
       row('bus-02', 'john', 'ruaka'),
     ])
-    expect(result.errors).toEqual({})
+    expect(result.errors).toEqual({
+      'bus-02': 'Ruaka route already has Bus 01.',
+    })
+  })
+
+  it('takes a bus per stretch of a split route', () => {
+    const split = [{ id: 'ruaka', name: 'Ruaka route', stretches: 2 }]
+    const run = (rows) =>
+      checkShift({ rows, trip: seniorPickup, buses, drivers, routes: split, students: [] })
+    expect(
+      run([row('bus-01', 'mary', 'ruaka', 1), row('bus-02', 'john', 'ruaka', 2)])
+        .errors,
+    ).toEqual({})
+    expect(
+      run([row('bus-01', 'mary', 'ruaka', 2), row('bus-02', 'john', 'ruaka', 2)])
+        .errors,
+    ).toEqual({ 'bus-02': 'Ruaka route stretch 2 already has Bus 01.' })
+    expect(run([row('bus-01', 'mary', 'ruaka', 3)]).errors).toEqual({
+      'bus-01': 'Ruaka route has 2 stretches.',
+    })
   })
 
   it('warns about seats, missing drivers and students on another route', () => {

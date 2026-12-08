@@ -13,10 +13,11 @@ import {
 } from '@/services/admin-service'
 import { DECLINE_REASONS, appliedLine, tripsLine } from './application-text'
 import { PlanBadge } from './plan-badge'
+import { RoutePicker } from './route-picker'
 
 // One child a parent added to Fika, waiting for the office's decision.
-// Accepting makes them a student who needs a route; declining tells the
-// parent why. Nothing about their bus is decided here.
+// Accepting keeps the card on this page, now asking for a route (decided
+// 6 Dec 2026); declining tells the parent why.
 export function ApplicationCard({ application, today, onChanged }) {
   const [isAccepting, setIsAccepting] = useState(false)
   const firstName = application.name.split(' ')[0]
@@ -26,7 +27,7 @@ export function ApplicationCard({ application, today, onChanged }) {
     try {
       await acceptApplication(application.id)
       toast.success(`${firstName} is accepted`, {
-        description: `${application.guardian.name} is told. Place ${firstName} on a route in Routes & assignment.`,
+        description: `Now choose ${firstName}’s route below.`,
       })
       onChanged()
     } catch (error) {
@@ -54,6 +55,31 @@ export function ApplicationCard({ application, today, onChanged }) {
         </button>
         <DeclineButton application={application} onDeclined={onChanged} />
       </div>
+    </Card>
+  )
+}
+
+// An accepted child waiting for a first route (decided 6 Dec 2026). The
+// office chooses a route for each run of the plan; the bus comes from the
+// Schedule. Once saved, the child leaves this page and joins Students.
+export function AcceptedCard({ application, today, onChanged }) {
+  const firstName = application.name.split(' ')[0]
+  return (
+    <Card as="article" className="flex flex-col gap-4 p-5">
+      <ChildSummary application={application} today={today} />
+      <div className="flex flex-col gap-1 border-t pt-4">
+        <h4 className="font-heading font-bold">Choose {firstName}’s route</h4>
+        <p className="text-sm text-muted-foreground">
+          Routes passing nearest {firstName}’s home come first. The bus is the
+          one the Schedule has on that route.
+        </p>
+      </div>
+      <RoutePicker
+        studentId={application.id}
+        firstName={firstName}
+        submitLabel="Save and add to Students"
+        onSaved={onChanged}
+      />
     </Card>
   )
 }

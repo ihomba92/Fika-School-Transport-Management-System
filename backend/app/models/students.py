@@ -98,13 +98,12 @@ class Student(db.Model):
     # parent adds; empty only for seeded sample students.
     photo_key: Mapped[str | None] = mapped_column(String(64))
 
-    # The route and bus for each run (Module 4 places them). A run outside
-    # the plan stays empty.
-    morning_route_id: Mapped[str | None] = mapped_column(ForeignKey("routes.id"))
-    # Indexed: the Students page filters by bus, and seats used are counted per bus.
-    morning_bus_id: Mapped[str | None] = mapped_column(ForeignKey("buses.id"), index=True)
-    evening_route_id: Mapped[str | None] = mapped_column(ForeignKey("routes.id"))
-    evening_bus_id: Mapped[str | None] = mapped_column(ForeignKey("buses.id"), index=True)
+    # The route for each run (Part 4). A run outside the plan stays empty.
+    # A student never has a bus of their own (decided 7 Dec 2026): they
+    # board the bus the Schedule has on their route, or on the stretch of it
+    # that holds their stop, that day (app/students/buses.py).
+    morning_route_id: Mapped[str | None] = mapped_column(ForeignKey("routes.id"), index=True)
+    evening_route_id: Mapped[str | None] = mapped_column(ForeignKey("routes.id"), index=True)
 
     applied_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # When the office accepted or declined the application.
@@ -211,6 +210,7 @@ class Place(db.Model):
     stop_id: Mapped[str | None] = mapped_column(
         ForeignKey("stops.id", ondelete="SET NULL"), index=True
     )
+    stop = relationship("Stop", lazy="joined")
 
     student = relationship("Student", back_populates="places")
 

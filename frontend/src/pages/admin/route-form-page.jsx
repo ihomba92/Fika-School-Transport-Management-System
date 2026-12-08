@@ -28,6 +28,8 @@ import { getNewRoute, getRoute, saveRoute } from '@/services/fleet-service'
 // The form's values from a saved route. The school, always last, has its
 // own field; `studentCount` stays on each stop so one in use can't be
 // removed (the service checks again). `school` is kept for the map.
+const STRETCHES = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
 function toFormValues(route) {
   const school = route.stops.at(-1)
   return {
@@ -38,6 +40,7 @@ function toFormValues(route) {
       landmark: stop.landmark ?? '',
       time: stop.time,
       position: stop.position,
+      stretch: stop.stretch ?? 1,
       studentCount: stop.studentCount,
     })),
     schoolTime: school.time,
@@ -111,6 +114,7 @@ function RouteForm({ routeId, initial }) {
       landmark: '',
       time: last ? addMinutes(last.time, 5) : '06:15',
       position: null,
+      stretch: last?.stretch ?? 1,
     })
   }
 
@@ -270,7 +274,7 @@ function RouteForm({ routeId, initial }) {
                       />
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_10rem_7rem]">
                     <FormField
                       id={`stop-${index}-name`}
                       label="Name"
@@ -296,6 +300,29 @@ function RouteForm({ routeId, initial }) {
                           {...props}
                           {...register(`stops.${index}.time`)}
                         />
+                      )}
+                    </FormField>
+                    {/* A busy route is split into stretches, each with its
+                        own bus in the Schedule (decided 7 Dec 2026). */}
+                    <FormField
+                      id={`stop-${index}-stretch`}
+                      label="Stretch"
+                      error={stopErrors.stretch?.message}
+                    >
+                      {(props) => (
+                        <select
+                          {...props}
+                          {...register(`stops.${index}.stretch`, {
+                            valueAsNumber: true,
+                          })}
+                          className="h-12 w-full rounded-xl border bg-card px-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        >
+                          {STRETCHES.map((n) => (
+                            <option key={n} value={n}>
+                              {n}
+                            </option>
+                          ))}
+                        </select>
                       )}
                     </FormField>
                   </div>

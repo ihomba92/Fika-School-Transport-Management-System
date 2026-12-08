@@ -51,6 +51,7 @@ def test_the_sample_week_puts_each_bus_on_its_route_every_trip(app, sample_week)
         "busId": "bus-03",
         "driverId": str(peter.id),
         "routeId": "route-kilimani",
+        "stretch": 1,
     }
 
 

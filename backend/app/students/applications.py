@@ -50,15 +50,19 @@ def students_at(stage):
 @admin_only
 def list_applications():
     trips = active_trips()
-    needs_route = db.session.scalar(
-        db.select(db.func.count()).select_from(Student).where(Student.stage == Stage.NEEDS_ROUTE)
+    waiting = students_at(Stage.NEEDS_ROUTE)
+    # Accepted and never placed: they stay on their card until the office
+    # chooses their routes (Part 4). The rest were taken off a route later.
+    accepted = sorted(
+        (s for s in waiting if s.awaits_first_route), key=lambda s: (s.decided_at, s.id)
     )
     return {
         "pending": [application_json(s, trips) for s in oldest_first(students_at(Stage.APPLIED))],
+        "accepted": [application_json(s, trips) for s in accepted],
         "declined": [
             application_json(s, trips) for s in newest_decision_first(students_at(Stage.DECLINED))
         ],
-        "needsRouteCount": needs_route,
+        "needsRouteCount": sum(1 for s in waiting if not s.awaits_first_route),
         "today": nairobi_day(now()),
     }
 

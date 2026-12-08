@@ -13,7 +13,7 @@ import {
 // sees. The tab is never reloaded, so the mock server's changes last, as
 // they would in the database.
 
-test('the office accepts a new child and places them on a bus', async ({
+test('the office accepts a new child and places them on a route', async ({
   page,
 }) => {
   // The parent applies.
@@ -39,23 +39,38 @@ test('the office accepts a new child and places them on a bus', async ({
   await expect(application).toContainText('Senior pickup (06:00)')
   await application.getByRole('button', { name: 'Accept' }).click()
   await expect(toast(page, 'Amani is accepted')).toBeVisible()
-  await expect(application).toHaveCount(0)
 
-  // …and places the child with the suggested route and bus.
-  await openPage(page, 'Routes & assignment')
-  const group = page
-    .locator('li, article', { hasText: 'Amani Mwangi' })
-    .filter({
-      has: page.getByRole('button', { name: 'Approve' }),
+  // …and the card stays on the page, now asking for a route (decided 6 Dec
+  // 2026): no bus to choose, the Schedule decides it (decided 7 Dec 2026).
+  const accepted = page
+    .locator('section', {
+      has: page.getByRole('heading', { name: /Accepted · choose a route/ }),
     })
-  await group.last().getByRole('button', { name: 'Approve' }).click()
-  await expect(toast(page, 'are on')).toBeVisible()
+    .locator('article', { hasText: 'Amani Mwangi' })
+  await expect(accepted).toBeVisible()
+  await expect(accepted.getByLabel('Pickup route')).toBeVisible()
+  await expect(accepted.getByLabel('Drop-off route')).toBeVisible()
+  await expect(accepted.getByLabel(/bus/i)).toHaveCount(0)
+  // The nearest route is picked; its bus is named, with seats free.
+  await expect(accepted).toContainText(/Boards Bus \d\d: \d+ of \d+ seats taken/)
+  const save = accepted.getByRole('button', {
+    name: 'Save and add to Students',
+  })
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect(toast(page, 'Amani is on the')).toBeVisible()
+  // Placed: the card leaves New applications.
+  await expect(
+    page.locator('article', { hasText: 'Amani Mwangi' }),
+  ).toHaveCount(0)
 
-  // The student list now shows them on a bus.
+  // The student list now shows them, with the bus the Schedule has on
+  // their route.
   await openPage(page, 'Students')
   await page.getByRole('searchbox').fill('Amani')
   const row = page.locator('tr', { hasText: 'Amani Mwangi' })
   await expect(row).toContainText(/Bus \d\d/)
+  await expect(row).toContainText('Kindaruma Rd')
   await logOut(page)
 
   // The parent sees the bus and the pickup time.

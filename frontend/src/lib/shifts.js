@@ -80,6 +80,14 @@ export function busStudents(students, busId, trip) {
 //   errors      { busId: message }   the shift can't be saved
 //   rowNotes    { busId: [message] } warnings shown on the bus's row
 //   shiftNotes  [message]            warnings about the whole shift
+// How many stretches a route is split into: as the Schedule's answer says,
+// or the highest stretch of its stops; 1 when it isn't split.
+export function routeStretches(route) {
+  if (route.stretches) return route.stretches
+  const stretches = (route.stops ?? []).map((stop) => stop.stretch ?? 1)
+  return Math.max(1, ...stretches)
+}
+
 export function checkShift({ rows, trip, buses, drivers, routes, students }) {
   const errors = {}
   const rowNotes = {}
@@ -91,8 +99,26 @@ export function checkShift({ rows, trip, buses, drivers, routes, students }) {
   }
 
   const busOfDriver = {}
+  const busOfStretch = {}
   for (const row of rows) {
     const bus = byId(buses, row.busId)
+    // One bus per stretch of a route on a trip time (decided 7 Dec 2026).
+    const route = row.routeId ? byId(routes, row.routeId) : null
+    if (route) {
+      const stretches = routeStretches(route)
+      const stretch = row.stretch ?? 1
+      const key = `${route.id}:${stretch}`
+      if (stretch > stretches) {
+        errors[row.busId] = `${route.name} has ${plural(stretches, 'stretch')}.`
+      } else if (busOfStretch[key]) {
+        const where =
+          stretches === 1 ? route.name : `${route.name} stretch ${stretch}`
+        errors[row.busId] =
+          `${where} already has ${byId(buses, busOfStretch[key]).number}.`
+      } else {
+        busOfStretch[key] = row.busId
+      }
+    }
     if (row.driverId) {
       const other = busOfDriver[row.driverId]
       if (other) {

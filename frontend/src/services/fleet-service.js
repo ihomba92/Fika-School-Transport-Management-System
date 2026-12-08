@@ -28,10 +28,12 @@ export async function getSchedule(weekOf) {
 
 export async function saveShift(date, tripId, rows) {
   return api.put(`/admin/schedule/${segment(date)}/${segment(tripId)}`, {
-    rows: rows.map(({ busId, driverId, routeId }) => ({
+    rows: rows.map(({ busId, driverId, routeId, stretch }) => ({
       busId,
       driverId: driverId || null,
       routeId: routeId || null,
+      // The stretch of a split route this bus runs; 1 otherwise.
+      stretch: routeId ? (stretch ?? 1) : 1,
     })),
   })
 }

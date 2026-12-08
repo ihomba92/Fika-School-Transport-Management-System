@@ -144,6 +144,7 @@ def test_one_route_for_the_editor(client, admin):
         "name": "Kilimani depot",
         "position": [-1.302, 36.799],
         "time": "06:15",
+        "stretch": 1,
         "studentCount": 0,
     }
     assert route["stops"][-1]["id"] == "school"

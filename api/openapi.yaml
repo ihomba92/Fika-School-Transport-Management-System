@@ -1133,19 +1133,60 @@ paths:
           description: '`IS_APPLICATION`: "This child is an application, not a student yet. See New applications."'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
+  /admin/students/{studentId}/placement:
+    parameters: [ { $ref: '#/components/parameters/StudentId' } ]
+    get:
+      tags: [Admin · Today]
+      operationId: getPlacement
+      summary: The route choices for an accepted child
+      description: |
+        For each run of the plan: the trip time the child's grade rides, their
+        place, and every route, nearest first (decided 7 Dec 2026). Each
+        option says the stop the child would get (shared within 100 m, or new
+        with its name and time), the bus on that stretch with the students it
+        already carries on the trip time, whether Save would refuse it, and a
+        warning when the route passes more than 1.5 km from the pin. Used by
+        the accepted card on New applications and by the student's page.
+      responses:
+        '200':
+          description: The choices.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [runs]
+                properties:
+                  runs:
+                    type: object
+                    required: [morning, evening]
+                    properties:
+                      morning: { $ref: '#/components/schemas/RunPlacement' }
+                      evening: { $ref: '#/components/schemas/RunPlacement' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404':
+          description: '"We could not find that student."'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: '`NOT_ACCEPTED`: "Accept the application first."'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
   /admin/students/{studentId}/assignment:
     parameters: [ { $ref: '#/components/parameters/StudentId' } ]
     put:
       tags: [Admin · Today]
       operationId: assignStudent
-      summary: Put a student on a route and a bus for each run
+      summary: Put a student on a route for each run
       description: |
-        A run needs both a route and a bus, or neither. A run the plan
-        doesn't include is ignored. A bus never takes more students than
-        its seats on the student's trip time. A student who gets their
-        first bus starts paying from today (`joinedOn`, 7 days for
-        anything already due). With no bus left, the student goes back to
-        `needs-route`. The parent is told.
+        A student gets a route, never a bus (decided 7 Dec 2026): they board
+        the bus the Schedule has on their route, on the stretch that holds
+        their stop, that day. A run the plan doesn't include is ignored.
+
+        The child's pickup and drop-off pins become stops: a stop on the
+        route within 100 m is shared, otherwise a new stop goes where it
+        adds the least distance, and the stops before it start earlier. A
+        stop no child uses any more is removed. A student placed for the
+        first time leaves the New applications card, joins Students and
+        starts paying from today (`joinedOn`). The parent is told.
       requestBody:
         required: true
         content:
@@ -1163,15 +1204,17 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Student' }
         '404':
-          description: '"We could not find that student." / "We could not find that route or bus."'
+          description: '"We could not find that student." / "We could not find that route."'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         '409':
           description: |
             - `NOT_ACCEPTED`: "Accept the application first."
-            - `BUS_FULL`: "Bus 03 is full on the senior pickup (33 seats)."
+            - `BUS_FULL`: "Bus 03 on Kilimani route has no free seat on the junior pickup."
+            - `NO_BUS`: "Kilimani route has no bus on the junior pickup. Give it one in the Schedule first."
+            - `NO_TRIP`: "No trip time covers Grade 9 on the drop-off yet. Add one in Fleet first."
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         '422':
-          description: '`VALIDATION`: "Choose both a route and a bus for the pickup, or neither." (or drop-off)'
+          description: '`VALIDATION`: "Choose a route for the pickup." (or drop-off) for a run in the plan.'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
   /admin/students/{studentId}/present:
@@ -1221,20 +1264,28 @@ paths:
       summary: Children parents added, waiting for a decision, and the declined ones
       responses:
         '200':
-          description: Pending (oldest first) and declined applications.
+          description: |
+            Pending (oldest first), accepted children waiting on their card for
+            a first route (oldest decision first, decided 6 Dec 2026), and
+            declined applications.
           content:
             application/json:
               schema:
                 type: object
-                required: [pending, declined, needsRouteCount, today]
+                required: [pending, accepted, declined, needsRouteCount, today]
                 properties:
                   pending:
+                    type: array
+                    items: { $ref: '#/components/schemas/Application' }
+                  accepted:
                     type: array
                     items: { $ref: '#/components/schemas/Application' }
                   declined:
                     type: array
                     items: { $ref: '#/components/schemas/Application' }
-                  needsRouteCount: { type: integer, description: Accepted students still waiting for a route. }
+                  needsRouteCount:
+                    type: integer
+                    description: Students taken off a route later, waiting in Students for a new one.
                   today: { $ref: '#/components/schemas/DateKey' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
@@ -1433,7 +1484,10 @@ paths:
         '409':
           description: |
             - `SHIFT_FINISHED`: "That shift has finished, so it can no longer be changed."
-            - `SHIFT_INVALID`: the first error from `checkShift`.
+            - `SHIFT_INVALID`: the first error from `checkShift`. Includes one bus per stretch of a
+              route ("Kilimani route already has Bus 03.", "Kilimani route stretch 2
+              already has Bus 03.") and a stretch the route doesn't have ("Kilimani
+              route has 1 stretch."). Decided 7 Dec 2026.
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
   /admin/schedule/{date}/{tripId}/copy:
@@ -2178,6 +2232,12 @@ components:
         position: { $ref: '#/components/schemas/Position' }
         landmark: { type: string, description: Directions for the driver. }
         time: { $ref: '#/components/schemas/Clock' }
+        stretch:
+          type: integer
+          minimum: 1
+          description: |
+            The stretch of the route the stop is on. A busy route is split into
+            stretches, each with its own bus in the Schedule; 1 when it isn't.
     Route:
       type: object
       required: [id, name, stops]
@@ -2203,6 +2263,14 @@ components:
               landmark: { type: string, maxLength: 120 }
               time: { $ref: '#/components/schemas/Clock' }
               position: { $ref: '#/components/schemas/Position' }
+              stretch:
+                type: integer
+                minimum: 1
+                maximum: 9
+                description: |
+                  The stretch the stop is on. Stretches run along the route: 1 from
+                  the first stop, then the same or the next one, never back. Left
+                  out, a kept stop keeps its own and a new one is on 1.
         schoolTime: { $ref: '#/components/schemas/Clock' }
     RouteEditor:
       type: object
@@ -2242,6 +2310,12 @@ components:
         busId: { type: string }
         driverId: { type: [string, 'null'] }
         routeId: { type: [string, 'null'] }
+        stretch:
+          type: integer
+          minimum: 1
+          description: |
+            The stretch of the route this bus runs; 1 for a route not split.
+            One bus per stretch of a route per trip time.
 
     # ── Fees and payments ─────────────────────────────────────────────────
     Fees:
@@ -2840,14 +2914,81 @@ components:
         shifts: { type: array, items: { $ref: '#/components/schemas/ShiftRow' } }
         officePhone: { $ref: '#/components/schemas/Phone' }
     RunChoice:
-      description: '`{ routeId, busId }` for a run, both or neither. Empty strings count as none.'
+      description: |
+        `{ routeId }` for a run, or null for none. An empty string counts as
+        none. No bus: the Schedule decides it (decided 7 Dec 2026).
       oneOf:
         - type: object
-          required: [routeId, busId]
+          required: [routeId]
           properties:
             routeId: { type: [string, 'null'] }
-            busId: { type: [string, 'null'] }
         - type: 'null'
+    RunPlacement:
+      description: One run's choices, or null for a run outside the plan.
+      oneOf:
+        - type: 'null'
+        - type: object
+          required: [trip, place, options]
+          properties:
+            trip:
+              oneOf:
+                - type: 'null'
+                - type: object
+                  required: [id, name, time]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    time: { $ref: '#/components/schemas/Clock' }
+            place: { $ref: '#/components/schemas/Place' }
+            options:
+              type: array
+              items: { $ref: '#/components/schemas/RouteOption' }
+    RouteOption:
+      type: object
+      required: [route, stop, stretch, bus, busFull, problem, warning, isCurrent]
+      properties:
+        route:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+        stop:
+          type: object
+          required: [shared, name, metres, time]
+          description: |
+            The stop the child would get: `shared` with `id`, or a new stop.
+            `metres` is how close the route passes to the pin.
+          properties:
+            shared: { type: boolean }
+            id: { type: string }
+            name: { type: string }
+            metres: { type: integer }
+            time: { $ref: '#/components/schemas/Clock' }
+        stretch: { type: integer, minimum: 1 }
+        bus:
+          description: The bus on that stretch for the trip time, and the students it already carries.
+          oneOf:
+            - type: 'null'
+            - allOf:
+                - { $ref: '#/components/schemas/Bus' }
+                - type: object
+                  required: [riders]
+                  properties:
+                    riders: { type: integer }
+        busFull: { type: boolean, description: Save would refuse this route. }
+        problem:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [code, message]
+              properties:
+                code: { enum: [BUS_FULL, NO_BUS] }
+                message: { type: string }
+        warning:
+          type: [string, 'null']
+          examples: ["Kilimani route is 3.2 km from Baraka's pickup point."]
+        isCurrent: { type: boolean }
     Application:
       type: object
       required: [id, name, grade, photoUrl, plan, guardian, pickup, dropoff, submittedOn, decidedOn, declineReason, trips]
@@ -2953,7 +3094,18 @@ components:
               id: { type: string }
               name: { type: string }
               photoUrl: { type: [string, 'null'], format: uri }
-        routes: { type: array, items: { $ref: '#/components/schemas/RouteRef' } }
+        routes:
+          type: array
+          items:
+            allOf:
+              - { $ref: '#/components/schemas/RouteRef' }
+              - type: object
+                required: [stretches]
+                properties:
+                  stretches:
+                    type: integer
+                    minimum: 1
+                    description: How many stretches the route is split into, each with its own bus.
         students:
           type: array
           description: Just enough of each student to check a shift's seats and routes.

@@ -1,6 +1,7 @@
 """The office's Students page and one student's page (Module 2, Part 3):
 GET /admin/students and GET /admin/students/{id} (api/openapi.yaml,
-Admin · Today). Putting a student on a bus is Module 4."""
+Admin · Today). A student's bus is never their own: it comes from the
+Schedule (app/students/buses.py, decided 7 Dec 2026)."""
 
 from flask import current_app, request
 from sqlalchemy import func
@@ -12,11 +13,13 @@ from app.extensions import db
 from app.fleet.routes import all_buses, week_rows
 from app.fleet.shifts import school_week
 from app.fleet.trip_times import NAIROBI, trip_for
+from app.logs import log
 from app.models import Bus, PlaceKind, Plan, Role, Route, Stage, Student, User
 from app.photos import photo_url
 from app.security import role_required
 from app.students import bp
 from app.students.applications import NOT_FOUND
+from app.students.buses import bus_of, route_buses
 from app.students.listing import (
     ACCEPTED,
     bus_loads,
@@ -25,9 +28,17 @@ from app.students.listing import (
     page_window,
     school_order,
 )
+from app.students.placing import (
+    PlacementRefused,
+    Seats,
+    check_run,
+    leave_run,
+    place_run,
+    placement_options,
+)
 from app.students.routes import active_trips
 from app.students.rules import nairobi_day
-from app.students.schemas import StudentFiltersSchema
+from app.students.schemas import AssignmentSchema, StudentFiltersSchema, check_runs
 from app.terms import not_billed
 
 admin_only = role_required(Role.ADMIN)
@@ -35,10 +46,12 @@ admin_only = role_required(Role.ADMIN)
 IS_APPLICATION = "This child is an application, not a student yet. See New applications."
 
 
-def student_json(student, trips, routes, buses):
-    """The contract's Student. `routes` and `buses` are by id, loaded once
-    for the whole page rather than once per student."""
+def student_json(student, trips, routes, buses, on_routes):
+    """The contract's Student. `routes` and `buses` are by id, and
+    `on_routes` is `route_buses(today)`, all loaded once for the whole page
+    rather than once per student."""
     runs = student.plan.runs
+    bus_ids = {run: bus_of(student, run, trips, on_routes) for run in ("morning", "evening")}
 
     def trip(run):
         return trip_for(trips, run, student.grade) if run in runs else None
@@ -64,15 +77,15 @@ def student_json(student, trips, routes, buses):
         "dropoff": dropoff.to_dict() if dropoff else None,
         "stage": student.stage.value,
         "morningRouteId": student.morning_route_id,
-        "morningBusId": student.morning_bus_id,
+        "morningBusId": bus_ids["morning"],
         "eveningRouteId": student.evening_route_id,
-        "eveningBusId": student.evening_bus_id,
+        "eveningBusId": bus_ids["evening"],
         "morningTrip": trip("morning"),
         "eveningTrip": trip("evening"),
         "morningRoute": route(student.morning_route_id),
         "eveningRoute": route(student.evening_route_id),
-        "morningBus": bus(student.morning_bus_id),
-        "eveningBus": bus(student.evening_bus_id),
+        "morningBus": bus(bus_ids["morning"]),
+        "eveningBus": bus(bus_ids["evening"]),
         "application": {
             "submittedOn": nairobi_day(student.applied_at),
             "decidedOn": nairobi_day(student.decided_at),
@@ -83,12 +96,35 @@ def student_json(student, trips, routes, buses):
     }
 
 
+def nairobi_today():
+    return now().astimezone(NAIROBI).date()
+
+
+def riders(trips, on_routes):
+    """Every student on a route with the bus they board on each run:
+    [(student, morning bus id, evening bus id)]."""
+    students = db.session.scalars(
+        db.select(Student)
+        .where(Student.stage == Stage.ON_ROUTE)
+        .options(selectinload(Student.places))
+    ).all()
+    return [
+        (s, bus_of(s, "morning", trips, on_routes), bus_of(s, "evening", trips, on_routes))
+        for s in students
+    ]
+
+
 def by_id(model):
     return {row.id: row for row in db.session.scalars(db.select(model))}
 
 
 def accepted_count(*conditions):
-    query = db.select(func.count()).select_from(Student).where(Student.stage.in_(ACCEPTED))
+    """Students in the list: accepted and placed at least once (Part 4)."""
+    query = (
+        db.select(func.count())
+        .select_from(Student)
+        .where(Student.stage.in_(ACCEPTED), Student.joined_at.is_not(None))
+    )
     return db.session.scalar(query.where(*conditions))
 
 
@@ -97,6 +133,13 @@ def accepted_count(*conditions):
 def list_students():
     """One page of accepted students matching the filters (FR-2.5)."""
     filters = StudentFiltersSchema().load(request.args.to_dict())
+    trips, on_routes = active_trips(), route_buses(nairobi_today())
+    if filters["bus"] not in ("all", "needs-route"):
+        filters["riders_of_bus"] = [
+            s.id
+            for s, morning, evening in riders(trips, on_routes)
+            if filters["bus"] in (morning, evening)
+        ]
     matches = (
         db.select(Student)
         .join(User, Student.parent_id == User.id)
@@ -111,26 +154,34 @@ def list_students():
         .limit(filters["perPage"])
     ).all()
 
-    trips, routes, buses = active_trips(), by_id(Route), by_id(Bus)
+    routes, buses = by_id(Route), by_id(Bus)
     plans = dict(
         db.session.execute(
             db.select(Student.plan, func.count())
-            .where(Student.stage.in_(ACCEPTED))
+            .where(Student.stage.in_(ACCEPTED), Student.joined_at.is_not(None))
             .group_by(Student.plan)
         ).all()
     )
     grades = db.session.scalars(
-        db.select(Student.grade).where(Student.stage.in_(ACCEPTED)).distinct()
+        db.select(Student.grade)
+        .where(Student.stage.in_(ACCEPTED), Student.joined_at.is_not(None))
+        .distinct()
     ).all()
     return {
-        "students": [student_json(s, trips, routes, buses) for s in students],
+        "students": [student_json(s, trips, routes, buses, on_routes) for s in students],
         "matching": matching,
         "total": accepted_count(),
         "counts": {
             "onRoute": accepted_count(Student.stage == Stage.ON_ROUTE),
             "needsRoute": accepted_count(Student.stage == Stage.NEEDS_ROUTE),
+            # Applications to decide, and accepted children waiting on their card.
             "applications": db.session.scalar(
-                db.select(func.count()).select_from(Student).where(Student.stage == Stage.APPLIED)
+                db.select(func.count())
+                .select_from(Student)
+                .where(
+                    (Student.stage == Stage.APPLIED)
+                    | ((Student.stage == Stage.NEEDS_ROUTE) & Student.joined_at.is_(None))
+                )
             ),
             "flagged": 0,  # Module 7
             "plans": {plan.value: plans.get(plan, 0) for plan in Plan},
@@ -152,18 +203,17 @@ def get_student(student_id):
         raise ApiError(409, "IS_APPLICATION", IS_APPLICATION)
 
     trips, routes, buses = active_trips(), by_id(Route), by_id(Bus)
-    riders = db.session.execute(
-        db.select(
-            Student.grade, Student.plan, Student.morning_bus_id, Student.evening_bus_id
-        ).where(Student.stage == Stage.ON_ROUTE)
-    ).all()
-    loads = bus_loads(riders, trips)
-    today = now().astimezone(NAIROBI).date()
+    today = nairobi_today()
+    on_routes = route_buses(today)
+    loads = bus_loads(
+        [(s.grade, s.plan, morning, evening) for s, morning, evening in riders(trips, on_routes)],
+        trips,
+    )
     week = school_week(today)
     ordered_buses = all_buses()
     runs = student.plan.runs
     return {
-        "student": student_json(student, trips, routes, buses),
+        "student": student_json(student, trips, routes, buses, on_routes),
         "today": {
             "date": today.isoformat(),
             # Module 6 (live trips) fills these in (decided 6 Dec 2026).
@@ -186,3 +236,74 @@ def get_student(student_id):
         "shifts": week_rows(week, trips, ordered_buses),
         "officePhone": current_app.config["OFFICE_PHONE"],
     }
+
+
+# ── Putting a student on a route (Part 4) ─────────────────────────────────
+
+NOT_ACCEPTED = "Accept the application first."
+
+
+def accepted_or_409(student_id, lock=False):
+    query = db.select(Student).where(Student.id == student_id)
+    student = db.session.scalar(query.with_for_update() if lock else query)
+    if student is None:
+        raise ApiError(404, "NOT_FOUND", NOT_FOUND)
+    if student.stage not in ACCEPTED:
+        raise ApiError(409, "NOT_ACCEPTED", NOT_ACCEPTED)
+    return student
+
+
+def seats_today():
+    trips, on_routes = active_trips(), route_buses(nairobi_today())
+    return Seats(trips, nairobi_today(), riders(trips, on_routes))
+
+
+@bp.get("/admin/students/<student_id>/placement")
+@admin_only
+def get_placement(student_id):
+    """The route choices for an accepted child, nearest first, for the
+    application card and the student's page (decided 7 Dec 2026)."""
+    student = accepted_or_409(student_id)
+    seats = seats_today()
+    return {"runs": placement_options(student, seats.trips, seats)}
+
+
+@bp.put("/admin/students/<student_id>/assignment")
+@admin_only
+def assign_student(student_id):
+    """Puts the child on a route for each run of their plan: their pins
+    become stops, shared or new; stops they leave go if nobody uses them.
+    The first time, they join Students (Part 4)."""
+    student = accepted_or_409(student_id, lock=True)
+    choice = check_runs(student.plan, AssignmentSchema().load(request.get_json(silent=True) or {}))
+    seats = seats_today()
+    routes = {}
+    for run, route_id in choice.items():
+        if route_id is None:
+            continue
+        route = db.session.get(Route, route_id)
+        if route is None:
+            raise ApiError(404, "NOT_FOUND", "We could not find that route.")
+        routes[run] = route
+        try:
+            check_run(student, run, route, trip_for(seats.trips, run, student.grade), seats)
+        except PlacementRefused as refused:
+            raise ApiError(409, refused.code, refused.message) from None
+
+    first_time = student.joined_at is None
+    for run in ("morning", "evening"):
+        if run in routes:
+            place_run(student, run, routes[run])
+        else:
+            leave_run(student, run)
+    student.place_on_route(now())
+    db.session.commit()
+    # Module 8 tells the parent; until then it is a log line.
+    log.info(
+        "student.placed",
+        student_id=student.id,
+        routes={run: route.id for run, route in routes.items()},
+        first_time=first_time,
+    )
+    trips = active_trips()
+    return student_json(student, trips, by_id(Route), by_id(Bus), route_buses(nairobi_today()))

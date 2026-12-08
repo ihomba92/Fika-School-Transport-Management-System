@@ -151,5 +151,8 @@ export function greeting(now) {
 // "1 student", "4 students". English only (admin screens); the parent and
 // driver screens use t() with plurals.
 export function plural(count, word) {
-  return `${count} ${count === 1 ? word : `${word}s`}`
+  if (count === 1) return `${count} ${word}`
+  // "stretch" → "stretches", as the server writes it.
+  const ending = /(s|sh|ch|x)$/.test(word) ? 'es' : 's'
+  return `${count} ${word}${ending}`
 }

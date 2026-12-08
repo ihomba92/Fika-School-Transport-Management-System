@@ -145,6 +145,9 @@ route('GET', '/admin/students', 'admin', ({ query }) =>
 route('GET', '/admin/students/{studentId}', 'admin', ({ params }) =>
   admin.getStudent(params.studentId),
 )
+route('GET', '/admin/students/{studentId}/placement', 'admin', ({ params }) =>
+  admin.getPlacement(params.studentId),
+)
 route(
   'PUT',
   '/admin/students/{studentId}/assignment',

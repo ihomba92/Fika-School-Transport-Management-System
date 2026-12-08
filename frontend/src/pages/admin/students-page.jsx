@@ -20,6 +20,7 @@ import { PersonPhoto } from '@/components/common/person-photo'
 import { StatusBadge } from '@/components/common/status-badge'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
+import { PLANS } from '@/config/plans'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useServiceData } from '@/hooks/use-service-data'
 import { toCsv } from '@/lib/csv'
@@ -247,6 +248,9 @@ export function AdminStudentsPage() {
                   Pickup point
                 </th>
                 <th scope="col" className="px-3 py-3 font-semibold">
+                  Drop-off point
+                </th>
+                <th scope="col" className="px-3 py-3 font-semibold">
                   Parent / guardian
                 </th>
                 <th scope="col" className="px-3 py-3 font-semibold">
@@ -290,7 +294,10 @@ export function AdminStudentsPage() {
                     <BusCell student={student} run="evening" />
                   </td>
                   <td className="px-3 py-3">
-                    {student.pickup?.address ?? '—'}
+                    {pointOf(student, 'morning') ?? '—'}
+                  </td>
+                  <td className="px-3 py-3">
+                    {pointOf(student, 'evening') ?? '—'}
                   </td>
                   <td className="px-3 py-3">
                     <span className="flex flex-col">
@@ -395,6 +402,16 @@ function BusCell({ student, run }) {
   return <span className="font-semibold">{bus.number}</span>
 }
 
+// Where a student gets on (morning) or off (evening), for the runs of their
+// plan: a child with only the evening has a drop-off point and no pickup
+// point. A drop-off without its own place is where they get on.
+function pointOf(student, run) {
+  const plan = PLANS[student.plan]
+  if (run === 'morning') return plan.hasMorning ? student.pickup?.address : null
+  if (!plan.hasEvening) return null
+  return (student.dropoff ?? student.pickup)?.address ?? null
+}
+
 // Downloads every student matching the filters, not only this page, for
 // spreadsheets or printing. Asks the server page by page.
 const EXPORT_PAGE = 200
@@ -420,6 +437,7 @@ async function downloadCsv(filters) {
       'Morning bus',
       'Evening bus',
       'Pickup point',
+      'Drop-off point',
       'Guardian',
       'Phone',
       'Fee status',
@@ -431,7 +449,8 @@ async function downloadCsv(filters) {
       s.plan,
       s.morningBus?.number,
       s.eveningBus?.number,
-      s.pickup?.address,
+      pointOf(s, 'morning'),
+      pointOf(s, 'evening'),
       s.guardian.name,
       formatPhone(s.guardian.phone),
       s.isFlagged ? 'flagged' : s.fees.status,
