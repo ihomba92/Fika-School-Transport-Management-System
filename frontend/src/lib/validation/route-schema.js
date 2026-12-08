@@ -20,6 +20,9 @@ const stopSchema = z.object({
   time,
   // Checked below with the other rules, so every problem shows at once.
   position: z.array(z.number()).length(2).nullable(),
+  // Which stretch of a split route the stop is on: each stretch has its
+  // own bus in the Schedule (decided 7 Dec 2026). 1 when it isn't split.
+  stretch: z.number().int().min(1).max(9).default(1),
 })
 
 export const routeSchema = z
@@ -43,6 +46,21 @@ export const routeSchema = z
           })
         }
       })
+      // Stretches run along the route: 1 from the first stop, then the same
+      // or the next one, never back, never skipping one.
+      let expected = 1
+      for (const [index, stop] of route.stops.entries()) {
+        const stretch = stop.stretch ?? 1
+        if ((index === 0 && stretch !== 1) || stretch < expected || stretch > expected + 1) {
+          context.addIssue({
+            code: 'custom',
+            path: ['stops', index, 'stretch'],
+            message: `Stretches run along the route: keep this on stretch ${expected} or the next one`,
+          })
+          break
+        }
+        expected = stretch
+      }
       // The bus reaches each stop after the one before, and the school last.
       const times = [...route.stops.map((stop) => stop.time), route.schoolTime]
       times.forEach((value, index) => {

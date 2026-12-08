@@ -133,6 +133,18 @@ describe('admin', () => {
       '/admin/students/{studentId}',
     )
     expectShape(await admin.listApplications(), '/admin/applications')
+    // Accept and place (decided 6 and 7 Dec 2026): a route per run, no bus.
+    const placement = await admin.getPlacement('waiting-1')
+    expectShape(placement, '/admin/students/{studentId}/placement')
+    const routeId = placement.runs.morning.options[0].route.id
+    expectShape(
+      await admin.assignStudent('waiting-1', {
+        morning: { routeId },
+        evening: { routeId },
+      }),
+      '/admin/students/{studentId}/assignment',
+      'put',
+    )
   })
 
   test('fleet, schedule, trip times, routes, placement', async () => {

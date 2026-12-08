@@ -10,10 +10,12 @@ from test_photos import upload
 from app.errors import _first_messages
 from app.models.students import PlaceKind, Plan
 from app.students.schemas import (
+    AssignmentSchema,
     ChildSchema,
     DeclineSchema,
     NewChildSchema,
     StudentFiltersSchema,
+    check_runs,
 )
 
 home = {
@@ -176,3 +178,55 @@ def test_a_removed_bus_finds_no_one_rather_than_failing():
 )
 def test_a_value_the_page_never_sends_is_refused(query, problem):
     assert problems(query, StudentFiltersSchema) == problem
+
+
+# ── Putting a student on a route (Part 4) ─────────────────────────────────
+
+
+def test_an_assignment_is_a_route_per_run():
+    loaded = AssignmentSchema().load(
+        {"morning": {"routeId": " route-kilimani "}, "evening": {"routeId": "route-ruaka"}}
+    )
+    assert loaded == {"morning": "route-kilimani", "evening": "route-ruaka"}
+
+
+def test_none_null_and_empty_are_no_route():
+    loaded = AssignmentSchema().load({"morning": None, "evening": {"routeId": ""}})
+    assert loaded == {"morning": None, "evening": None}
+
+
+def test_a_bus_from_an_older_screen_is_ignored():
+    # The Schedule decides the bus (decided 7 Dec 2026).
+    loaded = AssignmentSchema().load(
+        {"morning": {"routeId": "route-kilimani", "busId": "bus-08"}, "evening": None}
+    )
+    assert loaded == {"morning": "route-kilimani", "evening": None}
+
+
+@pytest.mark.parametrize(
+    ("body", "problem"),
+    [
+        ({"evening": None}, {"morning": "Choose a pickup route, or none."}),
+        ({"morning": None}, {"evening": "Choose a drop-off route, or none."}),
+        ({"morning": "route-kilimani", "evening": None},
+         {"morning": "Choose a route from the list, or none."}),
+        ({"morning": {"routeId": 7}, "evening": None},
+         {"morning": "Choose a route from the list, or none."}),
+    ],
+)  # fmt: skip
+def test_an_assignment_the_screen_never_sends_is_refused(body, problem):
+    assert problems(body, AssignmentSchema) == problem
+
+
+def test_each_run_of_the_plan_needs_a_route():
+    with pytest.raises(ValidationError) as refused:
+        check_runs("both", {"morning": "route-kilimani", "evening": None})
+    assert refused.value.messages == {"evening": "Choose a route for the drop-off."}
+    with pytest.raises(ValidationError) as refused:
+        check_runs("morning", {"morning": None, "evening": None})
+    assert refused.value.messages == {"morning": "Choose a route for the pickup."}
+
+
+def test_a_run_outside_the_plan_is_ignored():
+    chosen = {"morning": "route-kilimani", "evening": "route-ruaka"}
+    assert check_runs("morning", chosen) == {"morning": "route-kilimani", "evening": None}

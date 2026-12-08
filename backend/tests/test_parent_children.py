@@ -3,12 +3,12 @@
 
 import io
 import json
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 from PIL import Image
 
-from app.cli import seed_sample_fleet, seed_sample_routes, seed_sample_students
+from app.cli import seed_sample_fleet, seed_sample_routes, seed_sample_students, seed_sample_week
 from app.extensions import db
 from app.models import Student
 from app.students import routes as student_routes
@@ -44,6 +44,8 @@ def parent(client, accounts, trip_times, clock, app, tmp_path):
     seed_sample_fleet()
     seed_sample_routes()
     seed_sample_students()
+    # The week of 3 Dec: a child's bus comes from the Schedule (decided 7 Dec 2026).
+    seed_sample_week(date(2026, 12, 3))
     return bearer(log_in(client))
 
 
@@ -237,12 +239,14 @@ def test_the_plan_changes_once_a_month(client, parent, clock):
     assert later.status_code == 200
 
 
-def test_places_have_their_own_month_and_a_moved_pin_loses_its_stop(client, parent, clock):
+def test_places_have_their_own_month_and_a_moved_pin_gets_a_new_stop(client, parent, clock):
     wanjiku = get_child(client, parent, "wanjiku")
     moved = {**wanjiku["pickup"], "position": [-1.2905, 36.781]}
     response = put(client, parent, "wanjiku", form_from(wanjiku, pickup=json.dumps(moved)))
     child = response.get_json()
-    assert child["pickup"]["stopId"] is None  # moved: the office picks a new stop
+    # Moved: a stop on the same route by the new pin, shared or new (Part 4).
+    assert child["pickup"]["stopId"] not in (None, "s8")
+    assert child["morningRouteId"] == "route-kilimani"
     assert child["dropoff"]["stopId"] == "s8"  # not moved: keeps its stop
 
     clock("2026-12-10")

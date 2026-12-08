@@ -215,6 +215,7 @@ class Stop(db.Model):
         CheckConstraint("char_length(name) BETWEEN 2 AND 60", name="name_length"),
         CheckConstraint("latitude BETWEEN -90 AND 90", name="latitude_range"),
         CheckConstraint("longitude BETWEEN -180 AND 180", name="longitude_range"),
+        CheckConstraint("stretch >= 1", name="stretch_from_one"),
     )
 
     # "route-kilimani-3f9a0c12". Students will point at a stop by this id.
@@ -228,6 +229,10 @@ class Stop(db.Model):
     latitude: Mapped[float] = mapped_column(Float)
     longitude: Mapped[float] = mapped_column(Float)
     arrives_at: Mapped[time] = mapped_column(Time)
+    # Which stretch of the route the stop is on: 1, 2 … A busy route is split
+    # into stretches of stops, each with its own bus (decided 7 Dec 2026).
+    # Stretches run in pickup order; a route with one stretch is all 1s.
+    stretch: Mapped[int] = mapped_column(server_default="1", default=1)
 
     route = relationship("Route", back_populates="stops")
 
@@ -238,6 +243,7 @@ class Stop(db.Model):
             "name": self.name,
             "position": [self.latitude, self.longitude],
             "time": self.arrives_at.strftime("%H:%M"),
+            "stretch": self.stretch,
         }
         if self.landmark:
             stop["landmark"] = self.landmark
@@ -253,7 +259,20 @@ class Shift(db.Model):
     empty. Finished shifts are kept as records of what happened."""
 
     __tablename__ = "shifts"
-    __table_args__ = (UniqueConstraint("date", "trip_id", "bus_id", name="uq_shifts_bus"),)
+    __table_args__ = (
+        UniqueConstraint("date", "trip_id", "bus_id", name="uq_shifts_bus"),
+        # One bus per stretch of a route on a trip time (decided 7 Dec 2026).
+        Index(
+            "uq_shifts_route_stretch",
+            "date",
+            "trip_id",
+            "route_id",
+            "stretch",
+            unique=True,
+            postgresql_where=text("route_id IS NOT NULL"),
+        ),
+        CheckConstraint("stretch >= 1", name="stretch_from_one"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     date: Mapped[date] = mapped_column(Date, index=True)
@@ -262,6 +281,8 @@ class Shift(db.Model):
     # Both may be empty: a bus kept spare, or planned without a driver yet.
     driver_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     route_id: Mapped[str | None] = mapped_column(ForeignKey("routes.id"))
+    # The stretch of the route this bus runs; 1 for a route not split.
+    stretch: Mapped[int] = mapped_column(server_default="1", default=1)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
@@ -277,4 +298,5 @@ class Shift(db.Model):
             "busId": self.bus_id,
             "driverId": str(self.driver_id) if self.driver_id else None,
             "routeId": self.route_id,
+            "stretch": self.stretch,
         }

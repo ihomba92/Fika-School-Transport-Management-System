@@ -52,7 +52,9 @@ def search_condition(search):
 def filter_conditions(filters):
     """Every filter that isn't `all`, as conditions to AND together.
     Expects the values checked already (Step 4's schema)."""
-    conditions = [Student.stage.in_(ACCEPTED)]
+    # Students: accepted and placed at least once (Part 4). An accepted child
+    # still waiting for a first route is on New applications instead.
+    conditions = [Student.stage.in_(ACCEPTED), Student.joined_at.is_not(None)]
     found = search_condition(filters.get("search"))
     if found is not None:
         conditions.append(found)
@@ -64,7 +66,9 @@ def filter_conditions(filters):
     if bus == NEEDS_ROUTE:
         conditions.append(Student.stage == Stage.NEEDS_ROUTE)
     elif bus != ALL:
-        conditions.append((Student.morning_bus_id == bus) | (Student.evening_bus_id == bus))
+        # Students who board that bus today, on either run (decided 7 Dec
+        # 2026): the caller works them out from the Schedule.
+        conditions.append(Student.id.in_(filters.get("riders_of_bus", ())))
     if filters.get("fees", ALL) != ALL:
         # Until Module 7 every student is not-billed: no one is paid,
         # upcoming or overdue yet (decided 6 Dec 2026).
@@ -98,8 +102,9 @@ def school_order(grades):
 
 def bus_loads(riders, trips):
     """Students per trip time on each bus: {bus id: {trip time id: count}}.
-    `riders` are (grade, plan, morning bus id, evening bus id). A child
-    rides the trip time their grade takes on each run of their plan."""
+    `riders` are (grade, plan, morning bus id, evening bus id), the buses
+    worked out from the Schedule. A child rides the trip time their grade
+    takes on each run of their plan."""
     loads = {}
     for grade, plan, morning_bus, evening_bus in riders:
         runs = Plan(plan).runs

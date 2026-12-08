@@ -1,0 +1,274 @@
+import { PLANS } from '@/config/plans'
+import { sampleNow } from '@/data/sample-clock'
+import { toDateKey } from '@/lib/dates'
+import { distanceKm } from '@/lib/grouping'
+import { busStudents } from '@/lib/shifts'
+import { toClock, toMinutes } from '@/lib/trip-times'
+import {
+  AdminServiceError,
+  findBus,
+  findRoute,
+  findStudent,
+  store,
+  studentTrips,
+  withDetails,
+} from './admin-store'
+
+// Stand-in for putting a child on a route (Module 2, Part 4, decided 6 and
+// 7 Dec 2026): GET /admin/students/{id}/placement and PUT …/assignment.
+// The same rules as app/students/placement.py: share a stop within 100 m,
+// otherwise a new stop where it adds the least distance, the stops before
+// it starting earlier; nearest routes first; a warning past 1.5 km; the
+// bus comes from the Schedule, and a full one refuses.
+
+const SHARE_METRES = 100
+const FAR_METRES = 1500
+const ROAD_FACTOR = 1.4
+const METRES_PER_MINUTE = (20 * 1000) / 60
+const RUN_WORDS = { morning: 'pickup', evening: 'drop-off' }
+
+const metres = (a, b) => Math.round(distanceKm(a, b) * 1000)
+const roadMinutes = (m) => (m * ROAD_FACTOR) / METRES_PER_MINUTE
+const homes = (route) => route.stops.filter((s) => s.id !== 'school')
+
+// A mock child has one place; the drop-off is the pickup unless set.
+function placeOf(student, run) {
+  return run === 'evening' ? (student.dropoff ?? student.pickup) : student.pickup
+}
+
+function sharedStop(route, pin) {
+  let best = null
+  for (const stop of homes(route)) {
+    const distance = metres(stop.position, pin)
+    if (distance <= SHARE_METRES && (!best || distance < best.distance)) {
+      best = { stop, distance }
+    }
+  }
+  return best
+}
+
+function cheapestInsertion(route, pin) {
+  let best = null
+  route.stops.forEach((after, index) => {
+    const added =
+      index === 0
+        ? metres(pin, after.position)
+        : metres(route.stops[index - 1].position, pin) +
+          metres(pin, after.position) -
+          metres(route.stops[index - 1].position, after.position)
+    if (!best || added < best.added) best = { index, added }
+  })
+  return best
+}
+
+function stretchAt(route, index) {
+  const after = route.stops[index]
+  if (after.id !== 'school') return after.stretch ?? 1
+  return index > 0 ? (route.stops[index - 1].stretch ?? 1) : 1
+}
+
+function nearestMetres(route, pin) {
+  const stops = homes(route).length ? homes(route) : route.stops
+  return Math.min(...stops.map((s) => metres(s.position, pin)))
+}
+
+// The bus the Schedule has on a route's stretch for a trip time, today or
+// on the latest day before it.
+function routeBus(routeId, stretch, tripId) {
+  const today = toDateKey(sampleNow())
+  const row = store.shifts
+    .filter(
+      (r) =>
+        r.routeId === routeId &&
+        r.tripId === tripId &&
+        (r.stretch ?? 1) === stretch &&
+        r.date <= today,
+    )
+    .sort((a, b) => b.date.localeCompare(a.date))[0]
+  return row ? findBus(row.busId) : null
+}
+
+function streetName(address) {
+  const street = (address ?? '').split(',')[0].trim().slice(0, 60).trim()
+  return street.length >= 2 ? street : 'New stop'
+}
+
+function where(route, place) {
+  const pin = place.position
+  const shared = sharedStop(route, pin)
+  if (shared) {
+    const { stop, distance } = shared
+    return {
+      stop: { shared: true, id: stop.id, name: stop.name, metres: distance, time: stop.time },
+      stretch: stop.stretch ?? 1,
+    }
+  }
+  const { index } = cheapestInsertion(route, pin)
+  const after = route.stops[index]
+  const reach = Math.ceil(roadMinutes(metres(pin, after.position)) + 1)
+  return {
+    stop: {
+      shared: false,
+      name: streetName(place.address),
+      metres: nearestMetres(route, pin),
+      time: toClock(toMinutes(after.time) - reach),
+    },
+    stretch: stretchAt(route, index),
+    index,
+  }
+}
+
+function seatProblem(route, bus, riders, trip) {
+  const words = trip.name[0].toLowerCase() + trip.name.slice(1)
+  if (!bus) {
+    return {
+      code: 'NO_BUS',
+      message: `${route.name} has no bus on the ${words}. Give it one in the Schedule first.`,
+    }
+  }
+  if (riders >= bus.seats) {
+    return {
+      code: 'BUS_FULL',
+      message: `${bus.number} on ${route.name} has no free seat on the ${words}.`,
+    }
+  }
+  return null
+}
+
+function ridersOn(bus, trip, student) {
+  return busStudents(store.students, bus.id, trip).filter(
+    (s) => s.id !== student.id,
+  ).length
+}
+
+function option(student, run, trip, route) {
+  const place = placeOf(student, run)
+  const { stop, stretch } = where(route, place)
+  const distance = nearestMetres(route, place.position)
+  const bus = trip ? routeBus(route.id, stretch, trip.id) : null
+  const riders = bus ? ridersOn(bus, trip, student) : 0
+  const problem = trip ? seatProblem(route, bus, riders, trip) : null
+  const point = run === 'morning' ? 'pickup point' : 'drop-off point'
+  const km = distance >= 1000 ? `${(distance / 1000).toFixed(1)} km` : `${distance} m`
+  return {
+    route: { id: route.id, name: route.name },
+    stop: stop.shared ? stop : { ...stop, metres: distance },
+    stretch,
+    bus: bus ? { ...bus, riders } : null,
+    busFull: Boolean(problem),
+    problem,
+    warning:
+      distance > FAR_METRES
+        ? `${route.name} is ${km} from ${student.name.split(' ')[0]}'s ${point}.`
+        : null,
+    isCurrent: student[`${run}RouteId`] === route.id,
+  }
+}
+
+function accepted(studentId) {
+  const student = findStudent(studentId)
+  if (student.stage !== 'needs-route' && student.stage !== 'on-route') {
+    throw new AdminServiceError('Accept the application first.')
+  }
+  return student
+}
+
+export function getPlacement(studentId) {
+  const student = accepted(studentId)
+  const trips = studentTrips(student)
+  const runs = {}
+  for (const run of ['morning', 'evening']) {
+    const trip = trips[run]
+    const plan = PLANS[student.plan]
+    const inPlan = run === 'morning' ? plan.hasMorning : plan.hasEvening
+    runs[run] = inPlan
+      ? {
+          trip: trip && { id: trip.id, name: trip.name, time: trip.time },
+          place: placeOf(student, run),
+          options: store.routes
+            .map((route) => option(student, run, trip, route))
+            .sort(
+              (a, b) =>
+                a.stop.metres - b.stop.metres ||
+                a.route.name.localeCompare(b.route.name),
+            ),
+        }
+      : null
+  }
+  return { runs }
+}
+
+function placeRun(student, run, route) {
+  const place = placeOf(student, run)
+  const found = where(route, place)
+  let stopId = found.stop.id
+  if (!found.stop.shared) {
+    // A new stop where it adds least; the stops before it start earlier.
+    const { added } = cheapestInsertion(route, place.position)
+    const earlier = found.index > 0 ? Math.ceil(roadMinutes(added) + 1) : 0
+    stopId = `${route.id}-${Math.random().toString(16).slice(2, 10)}`
+    route.stops.forEach((stop, i) => {
+      if (i < found.index) stop.time = toClock(toMinutes(stop.time) - earlier)
+    })
+    route.stops.splice(found.index, 0, {
+      id: stopId,
+      name: found.stop.name,
+      landmark: place.landmark || undefined,
+      position: place.position,
+      time: found.stop.time,
+      stretch: found.stretch,
+    })
+  }
+  place.stopId = stopId
+  student[`${run}RouteId`] = route.id
+  return found.stretch
+}
+
+// choice: { morning: { routeId } | null, evening: { routeId } | null }
+export function assignRoutes(studentId, choice) {
+  const student = accepted(studentId)
+  const plan = PLANS[student.plan]
+  const trips = studentTrips(student)
+  const runs = ['morning', 'evening'].filter((run) =>
+    run === 'morning' ? plan.hasMorning : plan.hasEvening,
+  )
+  const routes = {}
+  for (const run of runs) {
+    const routeId = choice?.[run]?.routeId
+    if (!routeId) {
+      throw new AdminServiceError(`Choose a route for the ${RUN_WORDS[run]}.`)
+    }
+    const route = findRoute(routeId)
+    if (!route) throw new AdminServiceError('We could not find that route.')
+    const trip = trips[run]
+    if (!trip) {
+      throw new AdminServiceError(
+        `No trip time covers ${student.grade} on the ${RUN_WORDS[run]} yet. Add one in Fleet first.`,
+      )
+    }
+    const staying = student[`${run}RouteId`] === route.id
+    if (!staying) {
+      const pick = option(student, run, trip, route)
+      if (pick.problem) throw new AdminServiceError(pick.problem.message)
+    }
+    routes[run] = route
+  }
+  for (const run of ['morning', 'evening']) {
+    if (!routes[run]) {
+      student[`${run}RouteId`] = null
+      student[`${run}BusId`] = null
+      continue
+    }
+    const stretch = placeRun(student, run, routes[run])
+    // The mock keeps each child's bus, read from the Schedule, so its
+    // screens can count riders as before.
+    student[`${run}BusId`] =
+      routeBus(routes[run].id, stretch, trips[run].id)?.id ?? null
+  }
+  // Placed for the first time: they join Students and fees start today.
+  if (student.stage === 'needs-route' && !student.joinedOn) {
+    student.joinedOn = toDateKey(sampleNow())
+  }
+  student.stage = 'on-route'
+  return withDetails(student)
+}

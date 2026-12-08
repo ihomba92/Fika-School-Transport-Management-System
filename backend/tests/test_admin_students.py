@@ -1,12 +1,19 @@
 """Admin · Today: GET /admin/students and GET /admin/students/{id}
-(Module 2, Part 3), on the sample school: 185 accepted students (179 on
-routes, 6 waiting for one) and 3 applications."""
+(Module 2, Part 3), on the sample school: 179 students on routes, 3
+applications, and 6 accepted children waiting on their cards (Part 4)."""
 
 from datetime import datetime
 
 import pytest
 
-from app.cli import seed_sample_fleet, seed_sample_routes, seed_sample_students
+from app.cli import (
+    seed_sample_fleet,
+    seed_sample_routes,
+    seed_sample_students,
+    seed_sample_week,
+)
+from app.extensions import db
+from app.models import Stage, Student
 from app.students import admin_students
 from conftest import bearer, log_in
 from contract import assert_matches_contract
@@ -22,6 +29,8 @@ def office(client, accounts, trip_times, app, tmp_path, monkeypatch):
     seed_sample_fleet()
     seed_sample_routes()
     seed_sample_students()
+    # This week's Schedule: a student's bus comes from it (decided 7 Dec 2026).
+    seed_sample_week(thursday.date())
     return bearer(log_in(client, "admin@example.com"))
 
 
@@ -29,6 +38,16 @@ def students(client, office, **query):
     response = client.get(LIST, query_string=query, headers=office)
     assert response.status_code == 200, response.get_json()
     return response.get_json()
+
+
+def take_off(*student_ids):
+    """Students taken off their route later (as Module 7 will for fees):
+    still in Students, first in the list, needing a new route."""
+    for student_id in student_ids:
+        student = db.session.get(Student, student_id)
+        student.stage = Stage.NEEDS_ROUTE
+        student.morning_route_id = student.evening_route_id = None
+    db.session.commit()
 
 
 @pytest.mark.parametrize("path", [LIST, f"{LIST}/wanjiku"])
@@ -44,21 +63,26 @@ def test_the_first_page_of_every_student(client, office):
     response = client.get(LIST, headers=office)
     assert_matches_contract(response, "/admin/students")
     data = response.get_json()
-    assert (data["matching"], data["total"], len(data["students"])) == (185, 185, 50)
+    assert (data["matching"], data["total"], len(data["students"])) == (179, 179, 50)
     assert data["counts"] == {
         "onRoute": 179,
-        "needsRoute": 6,
-        "applications": 3,
+        "needsRoute": 0,
+        "applications": 9,  # 3 to decide and 6 to place
         "flagged": 0,
-        "plans": {"both": 157, "morning": 13, "evening": 15},
+        "plans": {"both": 151, "morning": 13, "evening": 15},
     }
     assert data["grades"][0] == "PP1" and data["grades"][-1] == "Grade 9"
     assert [b["id"] for b in data["buses"]] == [f"bus-0{n}" for n in range(1, 9)]
-    # Waiting for a route first, then A–Z.
-    first = data["students"]
-    assert [s["stage"] for s in first[:7]] == ["needs-route"] * 6 + ["on-route"]
-    names = [s["name"] for s in first[6:]]
+    names = [s["name"] for s in data["students"]]
     assert names == sorted(names, key=str.lower)
+
+
+def test_students_taken_off_a_route_come_first(client, office):
+    take_off("wanjiku", "baraka")
+    data = students(client, office)
+    assert [s["id"] for s in data["students"][:2]] == ["baraka", "wanjiku"]
+    assert data["counts"]["needsRoute"] == 2
+    assert students(client, office, bus="needs-route")["matching"] == 2
 
 
 def test_a_student_names_their_route_bus_and_trips(client, office):
@@ -73,22 +97,22 @@ def test_a_student_names_their_route_bus_and_trips(client, office):
 
 
 def test_pages_of_ten(client, office):
-    pages = [students(client, office, perPage=10, page=n)["students"] for n in (1, 2, 19)]
-    assert [len(p) for p in pages] == [10, 10, 5]
+    pages = [students(client, office, perPage=10, page=n)["students"] for n in (1, 2, 18)]
+    assert [len(p) for p in pages] == [10, 10, 9]
     seen = [s["id"] for p in pages for s in p]
-    assert len(set(seen)) == 25  # no student on two pages
+    assert len(set(seen)) == 29  # no student on two pages
     # Past the end: the last page, as the screen shows it.
     assert students(client, office, perPage=10, page=40)["students"] == pages[2]
 
 
 def test_filters_narrow_matching_but_not_the_counts(client, office):
     data = students(client, office, grade="Grade 4", plan="both")
-    assert 0 < data["matching"] < 185
+    assert 0 < data["matching"] < 179
     assert all(s["grade"] == "Grade 4" and s["plan"] == "both" for s in data["students"])
-    assert data["total"] == 185 and data["counts"]["onRoute"] == 179
+    assert data["total"] == 179 and data["counts"]["onRoute"] == 179
 
-    waiting = students(client, office, bus="needs-route")
-    assert waiting["matching"] == 6
+    # Accepted children waiting for a first route are on their cards, not here.
+    assert students(client, office, bus="needs-route")["matching"] == 0
 
     on_bus_3 = students(client, office, bus="bus-03", perPage=200)
     assert all("bus-03" in (s["morningBusId"], s["eveningBusId"]) for s in on_bus_3["students"])
@@ -139,8 +163,7 @@ def test_a_students_page(client, office, app):
 
 
 def test_a_child_waiting_for_a_route_has_no_route_yet(client, office):
-    waiting = students(client, office, bus="needs-route")["students"][0]
-    data = client.get(f"{LIST}/{waiting['id']}", headers=office).get_json()
+    data = client.get(f"{LIST}/waiting-1", headers=office).get_json()
     assert data["student"]["stage"] == "needs-route"
     assert (data["student"]["morningRoute"], data["student"]["morningBus"]) == (None, None)
 

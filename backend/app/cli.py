@@ -246,9 +246,7 @@ def seed_sample_students():
             plan=plan,
             stage=stage,
             morning_route_id=sample["morningRouteId"],
-            morning_bus_id=sample["morningBusId"],
             evening_route_id=sample["eveningRouteId"],
-            evening_bus_id=sample["eveningBusId"],
             applied_at=_at_nairobi_noon(sample["submittedOn"]) or now(),
             decided_at=_at_nairobi_noon(sample["decidedOn"])
             or (now() if stage != Stage.APPLIED else None),

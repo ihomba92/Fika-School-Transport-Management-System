@@ -11,7 +11,6 @@ import {
   currentShift,
   currentTerm,
   findBus,
-  findRoute,
   findStudent,
   liveTrips,
   store,
@@ -21,6 +20,7 @@ import {
 } from './admin-store'
 import { markPresent, missingAtBoarding } from './attendance-store'
 import { simulateNetwork } from './mock-network'
+import * as placement from './placement'
 
 // Stand-in for the admin part of the Flask API: the dashboard, live trips,
 // students and new applications. Buses, drivers, routes and the schedule
@@ -173,9 +173,9 @@ function listOrder(a, b) {
 
 export async function listStudents(filters) {
   await simulateNetwork(250)
-  const students = store.students
-    .filter((s) => s.stage === 'on-route' || s.stage === 'needs-route')
-    .map(withDetails)
+  // Students: placed on a route at least once (Part 4). Accepted children
+  // waiting for a first route are on New applications.
+  const students = store.students.filter(isPlaced).map(withDetails)
   // As the server: waiting for a route first, then A–Z, one page at a time
   // (a page past the end gives the last page).
   const matches = filterStudents(students, filters).sort(listOrder)
@@ -189,7 +189,10 @@ export async function listStudents(filters) {
     counts: {
       onRoute: byStage(students, 'on-route').length,
       needsRoute: byStage(students, 'needs-route').length,
-      applications: byStage(store.students, 'applied').length,
+      // To decide, and accepted children waiting on their card (Part 4).
+      applications:
+        byStage(store.students, 'applied').length +
+        store.students.filter(awaitsFirstRoute).length,
       flagged: students.filter((s) => s.isFlagged).length,
       plans: Object.fromEntries(
         Object.keys(PLANS).map((plan) => [
@@ -232,54 +235,17 @@ export async function getStudent(studentId) {
   }
 }
 
-// FR-3.2 to FR-3.5: put a student on a route and a bus for each run in
-// their plan. They stay there until the admin changes it. A run needs both
-// or neither. A bus can never take more students than its seats on the
-// student's trip (the pickup or drop-off for their grade).
-//   choice  { morning: { routeId, busId }, evening: { routeId, busId } }
+// Putting a student on a route, never a bus (decided 7 Dec 2026): see
+// placement.js.
+export async function getPlacement(studentId) {
+  await simulateNetwork(250)
+  return placement.getPlacement(studentId)
+}
+
+//   choice  { morning: { routeId } | null, evening: { routeId } | null }
 export async function assignStudent(studentId, choice) {
   await simulateNetwork()
-  const student = findStudent(studentId)
-  if (student.stage !== 'on-route' && student.stage !== 'needs-route') {
-    throw new AdminServiceError('Accept the application first.')
-  }
-  const plan = PLANS[student.plan]
-  const trips = studentTrips(student)
-  const runs = {
-    morning: plan.hasMorning ? choice.morning : null,
-    evening: plan.hasEvening ? choice.evening : null,
-  }
-  for (const [run, pick] of Object.entries(runs)) {
-    if (!pick) continue
-    const what = run === 'morning' ? 'pickup' : 'drop-off'
-    if (Boolean(pick.routeId) !== Boolean(pick.busId)) {
-      throw new AdminServiceError(
-        `Choose both a route and a bus for the ${what}, or neither.`,
-      )
-    }
-    if (!pick.busId || pick.busId === student[`${run}BusId`]) continue
-    const bus = findBus(pick.busId)
-    if (!bus || !findRoute(pick.routeId)) {
-      throw new AdminServiceError('We could not find that route or bus.')
-    }
-    const trip = trips[run]
-    if (trip && busLoad(bus.id)[trip.id] >= bus.seats) {
-      throw new AdminServiceError(
-        `${bus.number} is full on the ${trip.name.toLowerCase()} (${bus.seats} seats).`,
-      )
-    }
-  }
-  for (const run of ['morning', 'evening']) {
-    student[`${run}RouteId`] = runs[run]?.routeId || null
-    student[`${run}BusId`] = runs[run]?.busId || null
-  }
-  const hasBus = Boolean(student.morningBusId || student.eveningBusId)
-  // Fees start when an accepted student first gets a bus.
-  if (student.stage === 'needs-route' && hasBus) {
-    student.joinedOn = toDateKey(sampleNow())
-  }
-  student.stage = hasBus ? 'on-route' : 'needs-route'
-  return withDetails(student)
+  return placement.assignRoutes(studentId, choice)
 }
 
 // The office marks a student present for the rest of today, after an
@@ -294,6 +260,10 @@ export async function markStudentPresent(studentId) {
 }
 
 // ── New applications ─────────────────────────────────────────────────────
+
+// Placed at least once: on a route, or taken off one later (joinedOn set).
+const isPlaced = (s) => s.stage === 'on-route' || Boolean(s.joinedOn)
+const awaitsFirstRoute = (s) => s.stage === 'needs-route' && !s.joinedOn
 
 function applicationView(student) {
   const trips = studentTrips(student)
@@ -334,7 +304,10 @@ export async function listApplications() {
       .map(applicationView)
       .sort(oldestFirst),
     declined: byStage(store.students, 'declined').map(applicationView),
-    needsRouteCount: byStage(store.students, 'needs-route').length,
+    // Accepted, waiting on their card for a first route (decided 6 Dec 2026).
+    accepted: store.students.filter(awaitsFirstRoute).map(applicationView),
+    needsRouteCount: byStage(store.students, 'needs-route').filter(isPlaced)
+      .length,
     today: toDateKey(sampleNow()),
   }
 }
@@ -349,9 +322,9 @@ function findApplication(studentId, stage) {
   return student
 }
 
-// Accepting a child makes them a student who needs a route: the office
-// then places them in Routes & assignment. Fees start once they have a
-// bus. The real API tells the parent.
+// Accepting a child makes them a student who needs a route: their card
+// stays on New applications until the office chooses their routes. Fees
+// start then. The real API tells the parent.
 export async function acceptApplication(studentId) {
   await simulateNetwork()
   const student = findApplication(studentId, 'applied')

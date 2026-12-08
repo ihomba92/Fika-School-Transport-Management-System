@@ -27,6 +27,7 @@ def test_a_route_ends_at_the_school(app):
         "name": "Kilimani depot",
         "position": [-1.302, 36.799],
         "time": "06:15",
+        "stretch": 1,
     }
     assert kilimani["stops"][-1] == {
         "id": "school",

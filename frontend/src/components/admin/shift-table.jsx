@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Copy, Loader2, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/common/card'
-import { busStudents, checkShift } from '@/lib/shifts'
+import { busStudents, checkShift, routeStretches } from '@/lib/shifts'
 import { cn } from '@/lib/utils'
 import { copyShiftToRestOfWeek, saveShift } from '@/services/fleet-service'
 
@@ -27,7 +27,8 @@ export function ShiftTable({ shift, data, shiftName, onSaved }) {
   const isChanged = rows.some(
     (row, index) =>
       row.driverId !== savedRows[index].driverId ||
-      row.routeId !== savedRows[index].routeId,
+      row.routeId !== savedRows[index].routeId ||
+      (row.stretch ?? 1) !== (savedRows[index].stretch ?? 1),
   )
   // Each driver's first bus in the list, as checkShift sees it: a second bus
   // with the same driver gets the error.
@@ -38,12 +39,20 @@ export function ShiftTable({ shift, data, shiftName, onSaved }) {
     }
   }
   const freeDrivers = drivers.filter((driver) => !busOfDriver[driver.id])
+  const stretchesOf = (routeId) => {
+    const route = routes.find((r) => r.id === routeId)
+    return route ? routeStretches(route) : 1
+  }
 
   function change(busId, field, value) {
     setRows((current) =>
-      current.map((row) =>
-        row.busId === busId ? { ...row, [field]: value || null } : row,
-      ),
+      current.map((row) => {
+        if (row.busId !== busId) return row
+        if (field === 'stretch') return { ...row, stretch: Number(value) }
+        // A new route starts on its first stretch.
+        const stretch = field === 'routeId' ? 1 : row.stretch
+        return { ...row, [field]: value || null, stretch }
+      }),
     )
   }
 
@@ -179,6 +188,27 @@ export function ShiftTable({ shift, data, shiftName, onSaved }) {
                   </option>
                 ))}
               </select>
+              {/* A split route: which stretch this bus runs (decided 7 Dec 2026). */}
+              {row.routeId && stretchesOf(row.routeId) > 1 && (
+                <select
+                  aria-label={`Stretch for ${bus.number}`}
+                  value={row.stretch ?? 1}
+                  disabled={isPast}
+                  onChange={(event) =>
+                    change(bus.id, 'stretch', event.target.value)
+                  }
+                  className={cn(selectClass, 'md:col-start-3')}
+                >
+                  {Array.from(
+                    { length: stretchesOf(row.routeId) },
+                    (_, n) => n + 1,
+                  ).map((n) => (
+                    <option key={n} value={n}>
+                      Stretch {n}
+                    </option>
+                  ))}
+                </select>
+              )}
               <span
                 className={cn(
                   'font-mono text-sm font-semibold md:text-right',

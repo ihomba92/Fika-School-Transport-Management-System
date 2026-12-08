@@ -11,10 +11,12 @@ from app.errors import ApiError
 from app.extensions import db
 from app.fleet.trip_times import NAIROBI, sort_trips, trip_for
 from app.logs import log
-from app.models import Bus, Place, PlaceKind, Role, Stage, Student, TripTime
+from app.models import Bus, Place, PlaceKind, Role, Route, Stage, Student, TripTime
 from app.photos import photo_url, store_photo
 from app.security import role_required
 from app.students import bp
+from app.students.buses import KIND_OF_RUN, bus_of, route_buses
+from app.students.placing import place_run, remove_if_unused
 from app.students.rules import (
     is_accepted,
     limit_message,
@@ -39,10 +41,14 @@ def active_trips():
 def child_json(student, trips):
     """The contract's Child."""
 
+    # The bus each run boards comes from the Schedule (decided 7 Dec 2026).
+    buses = route_buses(now().astimezone(NAIROBI).date())
+    bus_ids = {run: bus_of(student, run, trips, buses) for run in ("morning", "evening")}
+
     def trip_name(run):
-        # The pickup or drop-off time for the child's grade, once they have
-        # a bus for that run.
-        if not getattr(student, f"{run}_bus_id"):
+        # The pickup or drop-off time for the child's grade, once they are
+        # on a route for that run.
+        if not getattr(student, f"{run}_route_id"):
             return None
         trip = trip_for(trips, run, student.grade)
         return {"name": trip["name"], "time": trip["time"]} if trip else None
@@ -63,13 +69,13 @@ def child_json(student, trips):
         "pickup": pickup.to_dict() if pickup else None,
         "dropoff": dropoff.to_dict() if dropoff else None,
         "morningRouteId": student.morning_route_id,
-        "morningBusId": student.morning_bus_id,
+        "morningBusId": bus_ids["morning"],
         "eveningRouteId": student.evening_route_id,
-        "eveningBusId": student.evening_bus_id,
+        "eveningBusId": bus_ids["evening"],
         "pickupTrip": trip_name("morning"),
         "dropoffTrip": trip_name("evening"),
-        "morningBus": bus(student.morning_bus_id),
-        "eveningBus": bus(student.evening_bus_id),
+        "morningBus": bus(bus_ids["morning"]),
+        "eveningBus": bus(bus_ids["evening"]),
         # The driver shows only while the child's bus is on its way (FR-2.6);
         # live trips come with Module 6.
         "activeRun": None,
@@ -97,20 +103,37 @@ def child_form(schema):
 
 def set_places(student, places):
     """Saves the places the plan needs. A place whose pin didn't move keeps
-    its stop; a moved pin, or a new place, has none until the office gives
-    it one (Module 4)."""
-    kept = []
+    its stop; a moved pin, or a new place, has none for now. Returns the
+    ids of the stops left behind, to remove if nobody uses them."""
+    kept, left = [], []
     for kind, values in places.items():
         place = student.place(kind)
         if place is None:
             place = Place(kind=kind)
         elif not same_pin([place.latitude, place.longitude], values["position"]):
+            left.append(place.stop_id)
             place.stop_id = None
         place.address = values["address"]
         place.landmark = values["landmark"]
         place.latitude, place.longitude = values["position"]
         kept.append(place)
+    left += [p.stop_id for p in student.places if p not in kept]
     student.places = kept  # delete-orphan removes a place the plan dropped
+    return [stop_id for stop_id in left if stop_id]
+
+
+def restop(student, left):
+    """After the parent's change (Part 4): stops nobody uses go, and a run
+    that still has a route but whose pin moved gets a stop on that route
+    again, shared or new. The bus stays the route's, so no seat check."""
+    db.session.flush()
+    for stop_id in left:
+        remove_if_unused(stop_id)
+    for run in student.plan.runs:
+        route_id = getattr(student, f"{run}_route_id")
+        place = student.place(KIND_OF_RUN[run])
+        if route_id and place is not None and not place.stop_id:
+            place_run(student, run, db.session.get(Route, route_id))
 
 
 # ── The endpoints ─────────────────────────────────────────────────────────
@@ -215,16 +238,15 @@ def change_child(child_id):
     student.grade = values["grade"]
     if plan_changed:
         student.plan = values["plan"]
-        # A run the plan no longer has loses its route and bus.
+        # A run the plan no longer has loses its route.
         for run in ("morning", "evening"):
             if run not in student.plan.runs:
                 setattr(student, f"{run}_route_id", None)
-                setattr(student, f"{run}_bus_id", None)
         if accepted:
             student.plan_changed_at = moment
     if moved or plan_changed:
         # A plan change adds or drops a place; that alone isn't a places change.
-        set_places(student, values["places"])
+        restop(student, set_places(student, values["places"]))
     if moved and accepted:
         student.places_changed_at = moment
     if values["photo"] is not None:

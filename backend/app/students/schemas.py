@@ -197,3 +197,57 @@ class StudentFiltersSchema(StrictSchema):
     def drop_empty(self, data, **kwargs):
         """`grade=` is the same as leaving it out."""
         return {k: v for k, v in data.items() if not (isinstance(v, str) and v.strip() == "")}
+
+
+# ── Putting a student on a route (Part 4) ─────────────────────────────────
+
+RUN_WORDS = {"morning": "pickup", "evening": "drop-off"}
+
+
+class RunChoiceField(fields.Field):
+    """One run of the assignment: `{routeId}` or null; an empty routeId is
+    none. Anything else in it, such as a `busId` from an older screen, is
+    ignored: the Schedule decides the bus (decided 7 Dec 2026)."""
+
+    default_error_messages = {"invalid": "Choose a route from the list, or none."}
+
+    def _deserialize(self, value, attr, data, **kwargs):
+        if value is None:
+            return None
+        if not isinstance(value, dict):
+            raise self.make_error("invalid")
+        route_id = value.get("routeId")
+        if route_id is None:
+            return None
+        if not isinstance(route_id, str) or len(route_id.strip()) > 40:
+            raise self.make_error("invalid")
+        return route_id.strip() or None
+
+
+class AssignmentSchema(StrictSchema):
+    """PUT /admin/students/{id}/assignment: a route id (or None) per run."""
+
+    morning = RunChoiceField(
+        required=True,
+        allow_none=True,
+        error_messages={"required": "Choose a pickup route, or none."},
+    )
+    evening = RunChoiceField(
+        required=True,
+        allow_none=True,
+        error_messages={"required": "Choose a drop-off route, or none."},
+    )
+
+
+def check_runs(plan, choice):
+    """Each run of the plan needs a route; a run outside it is ignored and
+    comes back as None. Raises ValidationError naming the empty run."""
+    runs = Plan(plan).runs
+    missing = {
+        run: f"Choose a route for the {RUN_WORDS[run]}."
+        for run in ("morning", "evening")
+        if run in runs and not choice[run]
+    }
+    if missing:
+        raise ValidationError(missing)
+    return {run: choice[run] if run in runs else None for run in ("morning", "evening")}

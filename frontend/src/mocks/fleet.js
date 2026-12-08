@@ -10,6 +10,7 @@ import {
   checkShift,
   copyShift,
   isPastShift,
+  routeStretches,
   runStops,
   schoolWeek,
   shiftId,
@@ -156,7 +157,11 @@ export async function getSchedule(weekOf) {
       name,
       photoUrl,
     })),
-    routes: store.routes.map(({ id, name }) => ({ id, name })),
+    routes: store.routes.map((route) => ({
+      id: route.id,
+      name: route.name,
+      stretches: routeStretches(route),
+    })),
     students: store.students.map((s) => ({
       id: s.id,
       grade: s.grade,
@@ -205,6 +210,8 @@ export async function saveShift(date, tripId, rows) {
       busId: row.busId,
       driverId: row.driverId || null,
       routeId: row.routeId || null,
+      // The stretch of the route this bus runs (decided 7 Dec 2026).
+      stretch: row.routeId ? (row.stretch ?? 1) : 1,
     }
   })
   const { errors } = checkShift({
@@ -453,6 +460,7 @@ export async function saveRoute(routeId, values) {
         landmark: stop.landmark || undefined,
         position: stop.position,
         time: stop.time,
+        stretch: stop.stretch ?? 1,
       })),
       {
         id: 'school',
@@ -527,7 +535,9 @@ const groupId = (students) =>
 export async function getWaitingGroups() {
   await simulateNetwork(250)
   const waiting = store.students.filter(
-    (s) => s.stage === 'needs-route' && s.pickup?.position,
+    // Only students taken off a route later: a new acceptance is placed on
+    // its own card on New applications (decided 6 Dec 2026).
+    (s) => s.stage === 'needs-route' && s.joinedOn && s.pickup?.position,
   )
   const groups = groupByArea(waiting).map((group) => {
     const needs = tripNeeds(group.students)

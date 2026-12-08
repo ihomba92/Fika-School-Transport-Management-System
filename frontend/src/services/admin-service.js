@@ -20,7 +20,14 @@ export async function getStudent(studentId) {
   return api.get(`/admin/students/${segment(studentId)}`)
 }
 
-// choice: { morning: { routeId, busId } | null, evening: … }
+// The route choices for an accepted child, nearest first, each with the
+// stop they'd get and the bus the Schedule has on it (decided 7 Dec 2026).
+export async function getPlacement(studentId) {
+  return api.get(`/admin/students/${segment(studentId)}/placement`)
+}
+
+// choice: { morning: { routeId } | null, evening: … }. No bus: the
+// Schedule decides it.
 export async function assignStudent(studentId, choice) {
   return api.put(`/admin/students/${segment(studentId)}/assignment`, choice)
 }

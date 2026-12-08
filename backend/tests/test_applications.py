@@ -75,7 +75,9 @@ def test_the_list_has_the_waiting_children_oldest_first(client, office):
 
     assert [a["id"] for a in data["pending"]] == ["waiting-7", "waiting-8", "waiting-9"]
     assert data["declined"] == []
-    assert data["needsRouteCount"] == 6
+    # Accepted, waiting on their cards for a first route (Part 4).
+    assert [a["id"] for a in data["accepted"]] == [f"waiting-{n}" for n in range(1, 7)]
+    assert data["needsRouteCount"] == 0
     assert data["today"] == "2026-12-03"
 
     dalia = data["pending"][2]
@@ -113,7 +115,7 @@ def test_accepting_makes_a_student_who_needs_a_route(client, office):
 
     data = client.get(LIST, headers=office).get_json()
     assert [a["id"] for a in data["pending"]] == ["waiting-7", "waiting-8"]
-    assert data["needsRouteCount"] == 7
+    assert data["accepted"][-1]["id"] == "waiting-9"  # now waiting for a route
     assert db.session.get(Student, "waiting-9").stage == Stage.NEEDS_ROUTE
 
 
