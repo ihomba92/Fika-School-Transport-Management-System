@@ -194,6 +194,7 @@ def test_accepts_a_route_and_trims_the_name():
         "landmark": None,
         "arrives_at": time(6, 20),
         "position": [-1.29, 36.78],
+        "stretch": None,  # left out: a kept stop keeps its own, a new one is on 1
     }
 
 
@@ -245,9 +246,9 @@ def test_a_shift_is_a_list_of_buses_with_an_optional_driver_and_route():
         ]
     }
     assert ShiftSchema().load(sent)["rows"] == [
-        {"bus_id": "bus-01", "driver_id": "mary", "route_id": "route-lavington"},
-        {"bus_id": "bus-08", "driver_id": None, "route_id": None},
-        {"bus_id": "bus-02", "driver_id": None, "route_id": None},
+        {"bus_id": "bus-01", "driver_id": "mary", "route_id": "route-lavington", "stretch": 1},
+        {"bus_id": "bus-08", "driver_id": None, "route_id": None, "stretch": 1},
+        {"bus_id": "bus-02", "driver_id": None, "route_id": None, "stretch": 1},
     ]
 
 

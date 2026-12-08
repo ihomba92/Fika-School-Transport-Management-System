@@ -68,9 +68,29 @@ def check_shift(rows, trip, buses, drivers, routes, students):
     def note(bus_id, message):
         row_notes.setdefault(bus_id, []).append(message)
 
+    route_by_id = {route["id"]: route for route in routes}
+    bus_of_stretch = {}
     bus_of_driver = {}
     for row in rows:
         bus = bus_by_id[row["busId"]]
+        route = route_by_id.get(row.get("routeId"))
+        if route:
+            stretch = row.get("stretch") or 1
+            where = (
+                route["name"]
+                if route.get("stretches", 1) == 1
+                else (f"{route['name']} stretch {stretch}")
+            )
+            if stretch > route.get("stretches", 1):
+                errors[row["busId"]] = (
+                    f"{route['name']} has {plural(route.get('stretches', 1), 'stretch')}."
+                )
+            elif (route["id"], stretch) in bus_of_stretch:
+                other = bus_by_id[bus_of_stretch[(route["id"], stretch)]]["number"]
+                # One bus per stretch of a route on a trip time (decided 7 Dec 2026).
+                errors[row["busId"]] = f"{where} already has {other}."
+            else:
+                bus_of_stretch[(route["id"], stretch)] = row["busId"]
         driver_id = row.get("driverId")
         if driver_id:
             other = bus_of_driver.get(driver_id)
@@ -123,8 +143,11 @@ def check_shift(rows, trip, buses, drivers, routes, students):
 
 
 def plural(count, word):
-    """plural(1, 'student') → '1 student'; plural(4, 'student') → '4 students'."""
-    return f"{count} {word}" if count == 1 else f"{count} {word}s"
+    """plural(1, 'student') → '1 student'; plural(4, 'student') → '4 students';
+    plural(2, 'stretch') → '2 stretches'."""
+    if count == 1:
+        return f"{count} {word}"
+    return f"{count} {word}es" if word.endswith(("s", "sh", "ch", "x")) else f"{count} {word}s"
 
 
 # ── Copying a shift ───────────────────────────────────────────────────────
