@@ -23,6 +23,7 @@ import {
   allTrips,
   busLoad,
   currentShift,
+  dropoffStopId,
   findBus,
   findDriver,
   findRoute,
@@ -167,11 +168,23 @@ export async function getSchedule(weekOf) {
       id: s.id,
       grade: s.grade,
       morningRouteId: s.morningRouteId,
+      morningStretch: s.morningRouteId
+        ? stretchOf(s.morningRouteId, s.pickup?.stopId)
+        : null,
       morningBusId: s.morningBusId,
       eveningRouteId: s.eveningRouteId,
+      eveningStretch: s.eveningRouteId
+        ? stretchOf(s.eveningRouteId, dropoffStopId(s))
+        : null,
       eveningBusId: s.eveningBusId,
     })),
   }
+}
+
+// The stretch of the route a student's stop is on; 1 without a stop.
+function stretchOf(routeId, stopId) {
+  const stop = findRoute(routeId)?.stops.find((st) => st.id === stopId)
+  return stop?.stretch ?? 1
 }
 
 function tripOrThrow(tripId) {

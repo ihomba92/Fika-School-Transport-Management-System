@@ -9,9 +9,11 @@ the bus the child will most likely board.
 
 from datetime import timedelta
 
+from sqlalchemy.orm import selectinload
+
 from app.extensions import db
 from app.fleet.trip_times import trip_for
-from app.models import PlaceKind, Shift
+from app.models import PlaceKind, Shift, Stage, Student
 
 # How far back to look for a route's usual bus.
 LOOK_BACK = timedelta(days=60)
@@ -47,3 +49,42 @@ def bus_of(student, run, trips, buses):
     if trip is None:
         return None
     return buses.get((route_id, stretch_of(student, run), trip["id"]))
+
+
+# ── Riders for Fleet's counts (Modules 4 and 5, Part 2) ───────────────────
+
+
+def seat_of(student, run):
+    """{"routeId", "stopId", "stretch"} on `run`, or None without a route."""
+    route_id = getattr(student, f"{run}_route_id")
+    if not route_id or run not in student.plan.runs:
+        return None
+    place = student.place(KIND_OF_RUN[run])
+    return {
+        "routeId": route_id,
+        "stopId": place.stop_id if place is not None else None,
+        "stretch": stretch_of(student, run),
+    }
+
+
+def rider_of(student):
+    """A student as app/fleet/riders.py counts them."""
+    return {
+        "id": student.id,
+        "name": student.name,
+        "grade": student.grade,
+        "plan": student.plan.value,
+        "morning": seat_of(student, "morning"),
+        "evening": seat_of(student, "evening"),
+    }
+
+
+def on_route_riders():
+    """Every student on a route, read once, as riders."""
+    students = db.session.scalars(
+        db.select(Student)
+        .where(Student.stage == Stage.ON_ROUTE)
+        .options(selectinload(Student.places))
+        .order_by(Student.id)
+    ).all()
+    return [rider_of(s) for s in students]
