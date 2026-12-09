@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Copy, Loader2, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/common/card'
-import { busStudents, checkShift, routeStretches } from '@/lib/shifts'
+import { checkShift, routeStretches, rowStudents } from '@/lib/shifts'
 import { cn } from '@/lib/utils'
 import { copyShiftToRestOfWeek, saveShift } from '@/services/fleet-service'
 
@@ -127,7 +127,7 @@ export function ShiftTable({ shift, data, shiftName, onSaved }) {
       <ul className="flex flex-col gap-2">
         {rows.map((row) => {
           const bus = buses.find((b) => b.id === row.busId)
-          const riders = busStudents(students, bus.id, trip).length
+          const riders = rowStudents(students, row, trip).length
           const error = check.errors[bus.id]
           const notes = check.rowNotes[bus.id] ?? []
           return (

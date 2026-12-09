@@ -3118,14 +3118,29 @@ components:
           description: Just enough of each student to check a shift's seats and routes.
           items:
             type: object
-            required: [id, grade, morningRouteId, morningBusId, eveningRouteId, eveningBusId]
+            required: [id, grade, morningRouteId, morningStretch, morningBusId, eveningRouteId, eveningStretch, eveningBusId]
             properties:
               id: { type: string }
               grade: { $ref: '#/components/schemas/Grade' }
               morningRouteId: { type: [string, 'null'] }
-              morningBusId: { type: [string, 'null'] }
+              morningStretch:
+                type: [integer, 'null']
+                minimum: 1
+                description: |
+                  The stretch of the route that holds their pickup stop; 1 before
+                  they have one, null with no morning route. A bus's riders are the
+                  students on its row's route and stretch (decided 9 Dec 2026).
+              morningBusId:
+                type: [string, 'null']
+                description: The bus they would board today, as the Schedule stands.
               eveningRouteId: { type: [string, 'null'] }
-              eveningBusId: { type: [string, 'null'] }
+              eveningStretch:
+                type: [integer, 'null']
+                minimum: 1
+                description: As morningStretch, for the drop-off stop.
+              eveningBusId:
+                type: [string, 'null']
+                description: The bus they would board today, as the Schedule stands.
     RoutesOverview:
       type: object
       required: [shift, timesTrip, routes, freeBuses]

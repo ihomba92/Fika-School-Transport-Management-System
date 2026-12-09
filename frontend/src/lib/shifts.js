@@ -68,12 +68,34 @@ export function tripStudents(students, trip) {
   )
 }
 
-// Students on a bus for one trip. A student's route and bus stay the same
-// until the admin changes them, whatever the shift.
+// Students on a bus for one trip, by the bus id worked out for them (the
+// mock store keeps one per run).
 export function busStudents(students, busId, trip) {
   return tripStudents(students, trip).filter(
     (s) => s[`${trip.run}BusId`] === busId,
   )
+}
+
+// A student never has a bus of their own (decided 7 Dec 2026): they ride
+// whichever bus the shift puts on their route and on the stretch of it that
+// holds their stop. So the Schedule counts a bus's riders from its row, and
+// moving a bus to another route moves its load with it.
+
+// Students on one stretch of a route for one trip.
+export function stretchStudents(students, routeId, stretch, trip) {
+  const { run } = trip
+  return students.filter(
+    (s) =>
+      s[`${run}RouteId`] === routeId &&
+      (s[`${run}Stretch`] ?? 1) === stretch &&
+      coversGrade(trip, s.grade),
+  )
+}
+
+// The students a shift row's bus carries: nobody without a route.
+export function rowStudents(students, row, trip) {
+  if (!row.routeId) return []
+  return stretchStudents(students, row.routeId, row.stretch ?? 1, trip)
 }
 
 // Problems in one shift, before it is saved.
@@ -92,7 +114,6 @@ export function checkShift({ rows, trip, buses, drivers, routes, students }) {
   const errors = {}
   const rowNotes = {}
   const shiftNotes = []
-  const { run } = trip
   const byId = (list, id) => list.find((item) => item.id === id)
   const note = (busId, message) => {
     rowNotes[busId] = [...(rowNotes[busId] ?? []), message]
@@ -129,7 +150,7 @@ export function checkShift({ rows, trip, buses, drivers, routes, students }) {
       }
     }
 
-    const riders = busStudents(students, row.busId, trip)
+    const riders = rowStudents(students, row, trip)
     if (riders.length > bus.seats) {
       note(
         row.busId,
@@ -137,40 +158,22 @@ export function checkShift({ rows, trip, buses, drivers, routes, students }) {
       )
     }
     if (row.routeId && !row.driverId) note(row.busId, 'No driver.')
-    if (!row.routeId && riders.length) {
-      const one = riders.length === 1
-      note(
-        row.busId,
-        `${plural(riders.length, 'student')} ${one ? 'rides' : 'ride'} this bus, but it has no route.`,
-      )
-    }
-    if (row.routeId) {
-      const elsewhere = riders.filter((s) => s[`${run}RouteId`] !== row.routeId)
-      if (elsewhere.length) {
-        const one = elsewhere.length === 1
-        note(
-          row.busId,
-          `${plural(elsewhere.length, 'student')} on this bus ${one ? 'is' : 'are'} on another route.`,
-        )
-      }
-    }
   }
 
-  // A route whose students' buses aren't on it this shift.
-  const riding = tripStudents(students, trip)
+  // A route, or a stretch of it, with students but no bus this shift.
   for (const route of routes) {
-    const stranded = riding.filter(
-      (s) =>
-        s[`${run}RouteId`] === route.id &&
-        !rows.some(
-          (row) => row.busId === s[`${run}BusId`] && row.routeId === route.id,
-        ),
-    )
-    if (stranded.length) {
-      const one = stranded.length === 1
-      shiftNotes.push(
-        `${plural(stranded.length, 'student')} on the ${route.name} ${one ? 'has' : 'have'} no bus on it this shift.`,
-      )
+    const stretches = routeStretches(route)
+    for (let stretch = 1; stretch <= stretches; stretch += 1) {
+      if (busOfStretch[`${route.id}:${stretch}`]) continue
+      const stranded = stretchStudents(students, route.id, stretch, trip)
+      if (stranded.length) {
+        const one = stranded.length === 1
+        const where =
+          stretches === 1 ? route.name : `${route.name} stretch ${stretch}`
+        shiftNotes.push(
+          `${plural(stranded.length, 'student')} on the ${where} ${one ? 'has' : 'have'} no bus on it this shift.`,
+        )
+      }
     }
   }
 

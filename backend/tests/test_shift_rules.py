@@ -3,12 +3,13 @@
 from datetime import date, datetime
 
 from app.fleet.shifts import (
-    bus_students,
     check_shift,
     copy_shift,
     is_past_shift,
+    row_students,
     school_week,
     shift_rows,
+    stretch_students,
 )
 
 senior_pickup = {
@@ -71,7 +72,7 @@ def test_reads_today_in_nairobi_whatever_the_servers_timezone():
     assert not is_past_shift(date(2026, 10, 13), senior_pickup, trips, late)
 
 
-# ── bus_students and check_shift ──────────────────────────────────────────
+# ── whose bus it is, and check_shift ──────────────────────────────────────────
 
 buses = [
     {"id": "bus-01", "number": "Bus 01", "seats": 3},
@@ -79,28 +80,32 @@ buses = [
     {"id": "bus-08", "number": "Bus 08", "seats": 33},
 ]
 drivers = [{"id": "mary", "name": "Mary Achieng"}, {"id": "john", "name": "John Kamau"}]
-routes = [{"id": "lavington", "name": "Lavington route"}, {"id": "ruaka", "name": "Ruaka route"}]
+routes = [
+    {"id": "lavington", "name": "Lavington route", "stretches": 1},
+    {"id": "ruaka", "name": "Ruaka route", "stretches": 2},
+]
 
 
-def student(id, bus_id, route_id, grade="Grade 6"):
+def student(id, route_id, grade="Grade 6", stretch=1):
     return {
         "id": id,
         "grade": grade,
-        "morningBusId": bus_id,
         "morningRouteId": route_id,
-        "eveningBusId": None,
+        "morningStretch": stretch,
         "eveningRouteId": None,
+        "eveningStretch": None,
     }
 
 
 students = [
-    student("a", "bus-01", "lavington"),
-    student("b", "bus-01", "lavington"),
-    student("c", "bus-01", "lavington"),
-    student("d", "bus-01", "ruaka"),
-    student("e", "bus-02", "ruaka"),
-    # A junior on Bus 01: rides the junior pickup, not the senior one.
-    student("f", "bus-01", "lavington", "PP2"),
+    student("a", "lavington"),
+    student("b", "lavington"),
+    student("c", "lavington"),
+    student("d", "lavington"),
+    student("e", "ruaka"),
+    student("g", "ruaka", stretch=2),
+    # A junior on the Lavington route: rides the junior pickup, not the senior one.
+    student("f", "lavington", "PP2"),
 ]
 
 
@@ -112,10 +117,21 @@ def check(rows, trip=senior_pickup):
     return check_shift(rows, trip, buses, drivers, routes, students)
 
 
-def test_counts_the_students_on_a_bus_for_a_trip_by_grade_and_run():
-    assert len(bus_students(students, "bus-01", senior_pickup)) == 4
-    assert len(bus_students(students, "bus-01", junior_pickup)) == 1
-    assert len(bus_students(students, "bus-01", junior_dropoff)) == 0
+def test_counts_a_buss_riders_from_its_route_and_stretch():
+    assert len(row_students(students, row("bus-01", None, "lavington"), senior_pickup)) == 4
+    assert len(row_students(students, row("bus-01", None, "lavington"), junior_pickup)) == 1
+    assert len(row_students(students, row("bus-01", None, "lavington"), junior_dropoff)) == 0
+    assert len(row_students(students, row("bus-02", None, "ruaka", 2), senior_pickup)) == 1
+    # A bus with no route carries nobody.
+    assert row_students(students, row("bus-01", None, None), senior_pickup) == []
+    assert len(stretch_students(students, "ruaka", 1, senior_pickup)) == 1
+
+
+def test_moving_a_bus_to_another_route_moves_its_load():
+    assert check([row("bus-01", "mary", "lavington")])["row_notes"]["bus-01"] == [
+        "4 students for 3 seats."
+    ]
+    assert "bus-01" not in check([row("bus-01", "mary", "ruaka")])["row_notes"]
 
 
 def test_refuses_one_driver_on_two_buses():
@@ -125,8 +141,8 @@ def test_refuses_one_driver_on_two_buses():
 
 def test_refuses_two_buses_on_one_route_not_split():
     # One bus per stretch of a route (decided 7 Dec 2026).
-    result = check([row("bus-01", "mary", "ruaka"), row("bus-02", "john", "ruaka")])
-    assert result["errors"] == {"bus-02": "Ruaka route already has Bus 01."}
+    result = check([row("bus-01", "mary", "lavington"), row("bus-02", "john", "lavington")])
+    assert result["errors"] == {"bus-02": "Lavington route already has Bus 01."}
 
 
 def test_a_split_route_takes_a_bus_per_stretch():
@@ -143,18 +159,26 @@ def test_a_split_route_takes_a_bus_per_stretch():
     }
 
 
-def test_warns_about_seats_missing_drivers_and_students_on_another_route():
+def test_warns_about_seats_missing_drivers_and_stretches_without_a_bus():
     result = check(
-        [row("bus-01", None, "lavington"), row("bus-02", "john", None), row("bus-08", None, None)]
+        [
+            row("bus-01", None, "lavington"),
+            row("bus-02", "john", "ruaka"),
+            row("bus-08", None, None),
+        ]
     )
-    assert result["row_notes"]["bus-01"] == [
-        "4 students for 3 seats.",
-        "No driver.",
-        "1 student on this bus is on another route.",
-    ]
-    assert result["row_notes"]["bus-02"] == ["1 student rides this bus, but it has no route."]
+    assert result["row_notes"]["bus-01"] == ["4 students for 3 seats.", "No driver."]
+    assert "bus-02" not in result["row_notes"]
     assert "bus-08" not in result["row_notes"]
-    assert result["shift_notes"] == ["2 students on the Ruaka route have no bus on it this shift."]
+    assert result["shift_notes"] == [
+        "1 student on the Ruaka route stretch 2 has no bus on it this shift."
+    ]
+    nobody = check([])
+    assert nobody["shift_notes"] == [
+        "4 students on the Lavington route have no bus on it this shift.",
+        "1 student on the Ruaka route stretch 1 has no bus on it this shift.",
+        "1 student on the Ruaka route stretch 2 has no bus on it this shift.",
+    ]
 
 
 def test_only_counts_the_students_of_the_trips_grades():

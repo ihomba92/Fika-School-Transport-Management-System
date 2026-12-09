@@ -34,20 +34,35 @@ def shift_rows(shifts, day, trip_id):
 
 
 # ── Students on a trip ────────────────────────────────────────────────────
+# A student never has a bus of their own (decided 7 Dec 2026): they ride
+# whichever bus the shift puts on their route and on the stretch of it that
+# holds their stop. So a bus's riders are counted from its row's route and
+# stretch, and moving a bus to another route moves its load with it.
 
 
 def trip_students(students, trip):
-    """Students who ride a trip: their grade is the trip's, and their plan
-    has that run (only then do they have a bus for it)."""
+    """Students who ride a trip: their grade is the trip's, and they have a
+    route for its run (only runs in their plan have one)."""
     run = trip["run"]
-    return [s for s in students if s[f"{run}BusId"] and covers_grade(trip, s["grade"])]
+    return [s for s in students if s[f"{run}RouteId"] and covers_grade(trip, s["grade"])]
 
 
-def bus_students(students, bus_id, trip):
-    """Students on a bus for one trip. A student keeps their route and bus
-    until the admin changes them, whatever the shift."""
+def stretch_students(students, route_id, stretch, trip):
+    """Students on one stretch of a route for one trip: the riders of the bus
+    on that stretch."""
     run = trip["run"]
-    return [s for s in trip_students(students, trip) if s[f"{run}BusId"] == bus_id]
+    return [
+        s
+        for s in trip_students(students, trip)
+        if s[f"{run}RouteId"] == route_id and (s.get(f"{run}Stretch") or 1) == stretch
+    ]
+
+
+def row_students(students, row, trip):
+    """The students a shift row's bus carries: nobody without a route."""
+    if not row.get("routeId"):
+        return []
+    return stretch_students(students, row["routeId"], row.get("stretch") or 1, trip)
 
 
 # ── Checking a shift ──────────────────────────────────────────────────────
@@ -61,12 +76,18 @@ def check_shift(rows, trip, buses, drivers, routes, students):
     shift_notes [message]           warnings about the whole shift
     """
     errors, row_notes, shift_notes = {}, {}, []
-    run = trip["run"]
     bus_by_id = {bus["id"]: bus for bus in buses}
     driver_by_id = {driver["id"]: driver for driver in drivers}
 
     def note(bus_id, message):
         row_notes.setdefault(bus_id, []).append(message)
+
+    def where(route, stretch):
+        return (
+            route["name"]
+            if route.get("stretches", 1) == 1
+            else (f"{route['name']} stretch {stretch}")
+        )
 
     route_by_id = {route["id"]: route for route in routes}
     bus_of_stretch = {}
@@ -76,11 +97,6 @@ def check_shift(rows, trip, buses, drivers, routes, students):
         route = route_by_id.get(row.get("routeId"))
         if route:
             stretch = row.get("stretch") or 1
-            where = (
-                route["name"]
-                if route.get("stretches", 1) == 1
-                else (f"{route['name']} stretch {stretch}")
-            )
             if stretch > route.get("stretches", 1):
                 errors[row["busId"]] = (
                     f"{route['name']} has {plural(route.get('stretches', 1), 'stretch')}."
@@ -88,7 +104,7 @@ def check_shift(rows, trip, buses, drivers, routes, students):
             elif (route["id"], stretch) in bus_of_stretch:
                 other = bus_by_id[bus_of_stretch[(route["id"], stretch)]]["number"]
                 # One bus per stretch of a route on a trip time (decided 7 Dec 2026).
-                errors[row["busId"]] = f"{where} already has {other}."
+                errors[row["busId"]] = f"{where(route, stretch)} already has {other}."
             else:
                 bus_of_stretch[(route["id"], stretch)] = row["busId"]
         driver_id = row.get("driverId")
@@ -101,43 +117,24 @@ def check_shift(rows, trip, buses, drivers, routes, students):
             else:
                 bus_of_driver[driver_id] = row["busId"]
 
-        riders = bus_students(students, row["busId"], trip)
+        riders = row_students(students, row, trip)
         if len(riders) > bus["seats"]:
             note(row["busId"], f"{plural(len(riders), 'student')} for {bus['seats']} seats.")
         if row.get("routeId") and not driver_id:
             note(row["busId"], "No driver.")
-        if not row.get("routeId") and riders:
-            verb = "rides" if len(riders) == 1 else "ride"
-            note(
-                row["busId"],
-                f"{plural(len(riders), 'student')} {verb} this bus, but it has no route.",
-            )
-        if row.get("routeId"):
-            elsewhere = [s for s in riders if s[f"{run}RouteId"] != row["routeId"]]
-            if elsewhere:
-                verb = "is" if len(elsewhere) == 1 else "are"
-                note(
-                    row["busId"],
-                    f"{plural(len(elsewhere), 'student')} on this bus {verb} on another route.",
-                )
 
-    # A route whose students' buses aren't on it this shift.
-    riding = trip_students(students, trip)
+    # A route, or a stretch of it, with students but no bus this shift.
     for route in routes:
-        stranded = [
-            s
-            for s in riding
-            if s[f"{run}RouteId"] == route["id"]
-            and not any(
-                r["busId"] == s[f"{run}BusId"] and r.get("routeId") == route["id"] for r in rows
-            )
-        ]
-        if stranded:
-            verb = "has" if len(stranded) == 1 else "have"
-            shift_notes.append(
-                f"{plural(len(stranded), 'student')} on the {route['name']} {verb} "
-                "no bus on it this shift."
-            )
+        for stretch in range(1, route.get("stretches", 1) + 1):
+            if (route["id"], stretch) in bus_of_stretch:
+                continue
+            stranded = stretch_students(students, route["id"], stretch, trip)
+            if stranded:
+                verb = "has" if len(stranded) == 1 else "have"
+                shift_notes.append(
+                    f"{plural(len(stranded), 'student')} on the {where(route, stretch)} {verb} "
+                    "no bus on it this shift."
+                )
 
     return {"errors": errors, "row_notes": row_notes, "shift_notes": shift_notes}
 

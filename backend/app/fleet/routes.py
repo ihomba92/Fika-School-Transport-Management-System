@@ -22,10 +22,18 @@ from app.errors import ApiError
 from app.extensions import db
 from app.fleet import bp
 from app.fleet.buses import bus_id, next_bus_number
+from app.fleet.riders import (
+    bus_loads,
+    load_of,
+    route_load,
+    stop_riders,
+    trip_counts,
+    with_riders,
+)
 from app.fleet.route_rules import free_bus_suggestion, route_fit, run_stops, times_trip
 from app.fleet.schemas import BusSchema, DriverSchema, RouteSchema, ShiftSchema, TripTimeSchema
 from app.fleet.shifts import check_shift, is_past_shift, school_week
-from app.fleet.trip_times import NAIROBI, check_trip_times, current_trip, sort_trips
+from app.fleet.trip_times import NAIROBI, check_trip_times, current_trip, sort_trips, trip_for
 from app.logs import log
 from app.models import Bus, DriverProfile, Role, Route, Shift, Stop, TripTime, User
 from app.models.fleet import school_stop
@@ -66,13 +74,26 @@ def check_against_the_others(trip_id, values):
         raise ApiError(409, "GRADES_OVERLAP", error)
 
 
+# ── Who rides (Modules 4 and 5, Part 2) ───────────────────────────────────
+
+
+def riders_and_buses(day):
+    """Every student on a route as a rider (app/fleet/riders.py), and the bus
+    on each route stretch on `day`: {(route id, stretch, trip id): bus id}.
+    Imported here because Students build on Fleet."""
+    from app.students.buses import on_route_riders, route_buses
+
+    return on_route_riders(), route_buses(day)
+
+
 @bp.get("/trip-times")
 @admin_only
 def list_trip_times():
     trips = sort_trips([t.to_dict() for t in active_trip_times()])
+    riders, _ = riders_and_buses(nairobi_today())
+    counts = trip_counts(riders, trips)
     return {
-        # Students arrive in Module 2; until then nobody rides.
-        "trips": [{**trip, "studentCount": 0} for trip in trips],
+        "trips": [{**trip, "studentCount": counts[trip["id"]]} for trip in trips],
         "notes": check_trip_times(trips)["notes"],
     }
 
@@ -253,12 +274,15 @@ def get_fleet():
             return None
         return {"bus": buses[row.bus_id].to_dict(), "route": route_ref(routes.get(row.route_id))}
 
-    # Until students exist (Module 2) every bus carries 0 on each trip time.
+    # Each child counts on the bus the Schedule has on their route and
+    # stretch, on today's rows or the route's usual bus.
+    riders, on_routes = riders_and_buses(today)
+    loads = bus_loads(riders, trips, on_routes)
     return {
         "shift": {"date": today.isoformat(), "trip": trip},
         "trips": trips,
         "buses": [
-            {**bus.to_dict(), "load": {t["id"]: 0 for t in trips}, "now": bus_now(bus)}
+            {**bus.to_dict(), "load": load_of(loads, bus.id, trips), "now": bus_now(bus)}
             for bus in buses.values()
         ],
         "drivers": [{**driver_json(user), "now": driver_now(user)} for user in drivers],
@@ -323,20 +347,28 @@ def list_routes():
     on_a_route = {row.bus_id for row in rows if row.route_id}
     free_buses = [bus.to_dict() for bus in buses.values() if bus.id not in on_a_route]
 
+    riders, _ = riders_and_buses(today)
+
+    def on_stretch(route_id, stretch):
+        """Children on one stretch of a route on the trip on now."""
+        return route_load(riders, route_id, [trip], stretch)[trip["id"]] if trip else 0
+
     routes = []
     for route in db.session.scalars(db.select(Route).order_by(Route.name)):
-        # Until students exist (Module 2) nobody rides.
         on_route = [
             {
                 "bus": buses[row.bus_id].to_dict(),
                 "driver": driver_json(drivers[row.driver_id]) if row.driver_id in drivers else None,
-                "students": 0,
+                "students": on_stretch(route.id, row.stretch),
             }
             for row in sorted(rows, key=lambda r: r.bus_id)
             if row.route_id == route.id
         ]
         seats = sum(b["bus"]["seats"] for b in on_route) if on_route else None
-        load = {t["id"]: 0 for t in trips}
+        load = route_load(riders, route.id, trips)
+        mine = [r for r in riders if on_this_route(r, route.id)]
+        # Who gets on (pickup) or off (drop-off) at each stop on the trip on now.
+        at_stop = stop_riders(mine, route.id, trip)[0] if trip else {}
         fit = route_fit({trip["id"]: load[trip["id"]]} if trip else {}, seats)
         stops = route.to_dict()["stops"]
         if shown:
@@ -349,10 +381,10 @@ def list_routes():
                 "seats": seats,
                 "load": load,
                 "fit": fit,
-                "studentCount": 0,
+                "studentCount": len(mine),
                 "suggestion": free_bus_suggestion(fit, seats, len(on_route), free_buses),
-                "stops": [{**stop, "riders": []} for stop in stops],
-                "withoutStop": 0,
+                "stops": with_riders(stops, at_stop),
+                "withoutStop": sum(1 for r in mine if without_stop(r, route.id)),
                 # The road from the first stop to the school (Module 5).
                 **({"line": route.road_line} if route.road_line else {}),
             }
@@ -363,6 +395,19 @@ def list_routes():
         "routes": routes,
         "freeBuses": free_buses,
     }
+
+
+def on_this_route(rider, route_id):
+    """On the route for the morning, the evening or both."""
+    return any((rider[run] or {}).get("routeId") == route_id for run in ("morning", "evening"))
+
+
+def without_stop(rider, route_id):
+    """On the route on a run whose pin has no stop yet."""
+    return any(
+        (rider[run] or {}).get("routeId") == route_id and not rider[run].get("stopId")
+        for run in ("morning", "evening")
+    )
 
 
 # Declared before /routes/<route_id>, so "new" isn't read as a route id.
@@ -541,9 +586,30 @@ def get_schedule():
         "routes": [
             route_stretches(r) for r in db.session.scalars(db.select(Route).order_by(Route.name))
         ],
-        # Students arrive in Module 2; until then nobody rides.
-        "students": [],
+        # Each student's route and stretch per run, so the screen counts a
+        # bus's riders from the route and stretch its row runs.
+        "students": schedule_students(trips, today),
     }
+
+
+def schedule_students(trips, day):
+    """The Schedule's students (decided 9 Dec 2026): route and stretch per
+    run, and the bus they would board on `day` as the Schedule stands."""
+    riders, on_routes = riders_and_buses(day)
+
+    def entry(rider):
+        found = {"id": rider["id"], "grade": rider["grade"]}
+        for run in ("morning", "evening"):
+            seat = rider[run]
+            trip = trip_for(trips, run, rider["grade"]) if seat else None
+            found[f"{run}RouteId"] = seat["routeId"] if seat else None
+            found[f"{run}Stretch"] = seat["stretch"] if seat else None
+            found[f"{run}BusId"] = (
+                on_routes.get((seat["routeId"], seat["stretch"], trip["id"])) if trip else None
+            )
+        return found
+
+    return [entry(r) for r in riders]
 
 
 def shift_trip_or_404(trip_id):

@@ -7,9 +7,11 @@ import {
   daysOnRoute,
   driverShifts,
   isPastShift,
+  rowStudents,
   runStops,
   schoolWeek,
   shiftRows,
+  stretchStudents,
 } from './shifts'
 
 const seniorPickup = {
@@ -111,25 +113,26 @@ const drivers = [
   { id: 'john', name: 'John Kamau' },
 ]
 const routes = [
-  { id: 'lavington', name: 'Lavington route' },
-  { id: 'ruaka', name: 'Ruaka route' },
+  { id: 'lavington', name: 'Lavington route', stretches: 1 },
+  { id: 'ruaka', name: 'Ruaka route', stretches: 2 },
 ]
-const student = (id, busId, routeId, grade = 'Grade 6') => ({
+const student = (id, routeId, grade = 'Grade 6', stretch = 1) => ({
   id,
   grade,
-  morningBusId: busId,
   morningRouteId: routeId,
-  eveningBusId: null,
+  morningStretch: stretch,
   eveningRouteId: null,
+  eveningStretch: null,
 })
 const students = [
-  student('a', 'bus-01', 'lavington'),
-  student('b', 'bus-01', 'lavington'),
-  student('c', 'bus-01', 'lavington'),
-  student('d', 'bus-01', 'ruaka'),
-  student('e', 'bus-02', 'ruaka'),
-  // A junior on Bus 01: rides the junior pickup, not the senior one.
-  student('f', 'bus-01', 'lavington', 'PP2'),
+  student('a', 'lavington'),
+  student('b', 'lavington'),
+  student('c', 'lavington'),
+  student('d', 'lavington'),
+  student('e', 'ruaka'),
+  student('g', 'ruaka', 'Grade 6', 2),
+  // A junior on the Lavington route: rides the junior pickup, not the senior one.
+  student('f', 'lavington', 'PP2'),
 ]
 const row = (busId, driverId, routeId, stretch = 1) => ({
   busId,
@@ -141,10 +144,44 @@ const check = (rows, trip = seniorPickup) =>
   checkShift({ rows, trip, buses, drivers, routes, students })
 
 describe('busStudents', () => {
-  it('counts the students on a bus for a trip, by grade and run', () => {
-    expect(busStudents(students, 'bus-01', seniorPickup)).toHaveLength(4)
-    expect(busStudents(students, 'bus-01', juniorPickup)).toHaveLength(1)
-    expect(busStudents(students, 'bus-01', juniorDropoff)).toHaveLength(0)
+  it('counts the students on a bus by the bus id worked out for them', () => {
+    const withBus = [
+      { id: 'a', grade: 'Grade 6', morningBusId: 'bus-01' },
+      { id: 'b', grade: 'PP2', morningBusId: 'bus-01' },
+    ]
+    expect(busStudents(withBus, 'bus-01', seniorPickup)).toHaveLength(1)
+    expect(busStudents(withBus, 'bus-01', juniorPickup)).toHaveLength(1)
+    expect(busStudents(withBus, 'bus-01', juniorDropoff)).toHaveLength(0)
+  })
+})
+
+describe('rowStudents', () => {
+  it('counts a bus’s riders from its route and stretch', () => {
+    const riders = (r, trip) => rowStudents(students, r, trip)
+    expect(riders(row('bus-01', null, 'lavington'), seniorPickup)).toHaveLength(
+      4,
+    )
+    expect(riders(row('bus-01', null, 'lavington'), juniorPickup)).toHaveLength(
+      1,
+    )
+    expect(
+      riders(row('bus-01', null, 'lavington'), juniorDropoff),
+    ).toHaveLength(0)
+    expect(riders(row('bus-02', null, 'ruaka', 2), seniorPickup)).toHaveLength(
+      1,
+    )
+    // A bus with no route carries nobody.
+    expect(riders(row('bus-01', null, null), seniorPickup)).toEqual([])
+    expect(stretchStudents(students, 'ruaka', 1, seniorPickup)).toHaveLength(1)
+  })
+
+  it('moves a bus’s load with it to another route', () => {
+    expect(
+      check([row('bus-01', 'mary', 'lavington')]).rowNotes['bus-01'],
+    ).toEqual(['4 students for 3 seats.'])
+    expect(
+      check([row('bus-01', 'mary', 'ruaka')]).rowNotes['bus-01'],
+    ).toBeUndefined()
   })
 })
 
@@ -162,48 +199,61 @@ describe('checkShift', () => {
   // One bus per stretch of a route (decided 7 Dec 2026), as the server.
   it('refuses two buses on one route that is not split', () => {
     const result = check([
-      row('bus-01', 'mary', 'ruaka'),
-      row('bus-02', 'john', 'ruaka'),
+      row('bus-01', 'mary', 'lavington'),
+      row('bus-02', 'john', 'lavington'),
     ])
     expect(result.errors).toEqual({
-      'bus-02': 'Ruaka route already has Bus 01.',
+      'bus-02': 'Lavington route already has Bus 01.',
     })
   })
 
   it('takes a bus per stretch of a split route', () => {
     const split = [{ id: 'ruaka', name: 'Ruaka route', stretches: 2 }]
     const run = (rows) =>
-      checkShift({ rows, trip: seniorPickup, buses, drivers, routes: split, students: [] })
+      checkShift({
+        rows,
+        trip: seniorPickup,
+        buses,
+        drivers,
+        routes: split,
+        students: [],
+      })
     expect(
-      run([row('bus-01', 'mary', 'ruaka', 1), row('bus-02', 'john', 'ruaka', 2)])
-        .errors,
+      run([
+        row('bus-01', 'mary', 'ruaka', 1),
+        row('bus-02', 'john', 'ruaka', 2),
+      ]).errors,
     ).toEqual({})
     expect(
-      run([row('bus-01', 'mary', 'ruaka', 2), row('bus-02', 'john', 'ruaka', 2)])
-        .errors,
+      run([
+        row('bus-01', 'mary', 'ruaka', 2),
+        row('bus-02', 'john', 'ruaka', 2),
+      ]).errors,
     ).toEqual({ 'bus-02': 'Ruaka route stretch 2 already has Bus 01.' })
     expect(run([row('bus-01', 'mary', 'ruaka', 3)]).errors).toEqual({
       'bus-01': 'Ruaka route has 2 stretches.',
     })
   })
 
-  it('warns about seats, missing drivers and students on another route', () => {
+  it('warns about seats, missing drivers and stretches without a bus', () => {
     const result = check([
       row('bus-01', null, 'lavington'),
-      row('bus-02', 'john', null),
+      row('bus-02', 'john', 'ruaka'),
       row('bus-08', null, null),
     ])
     expect(result.rowNotes['bus-01']).toEqual([
       '4 students for 3 seats.',
       'No driver.',
-      '1 student on this bus is on another route.',
     ])
-    expect(result.rowNotes['bus-02']).toEqual([
-      '1 student rides this bus, but it has no route.',
-    ])
+    expect(result.rowNotes['bus-02']).toBeUndefined()
     expect(result.rowNotes['bus-08']).toBeUndefined()
     expect(result.shiftNotes).toEqual([
-      '2 students on the Ruaka route have no bus on it this shift.',
+      '1 student on the Ruaka route stretch 2 has no bus on it this shift.',
+    ])
+    expect(check([]).shiftNotes).toEqual([
+      '4 students on the Lavington route have no bus on it this shift.',
+      '1 student on the Ruaka route stretch 1 has no bus on it this shift.',
+      '1 student on the Ruaka route stretch 2 has no bus on it this shift.',
     ])
   })
 
