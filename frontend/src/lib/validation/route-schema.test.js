@@ -25,17 +25,18 @@ describe('routeSchema', () => {
     expect(routeSchema.parse(valid).name).toBe('Kileleshwa route')
   })
 
-  it('needs every stop on the map, at a later time than the one before', () => {
+  it('needs every stop on the map, whatever the times', () => {
+    // The map sets every time (decided 9 Dec 2026): times aren't checked
+    // for order, and a route can have none.
     expect(
       issues({
         stops: [stop('Depot', '06:20', null), stop('Mandera Rd', '06:20')],
         schoolTime: '06:10',
       }),
-    ).toEqual([
-      ['stops.0.position', 'Place the stop on the map'],
-      ['stops.1.time', 'Make this later than 06:20'],
-      ['schoolTime', 'Make this later than 06:20'],
-    ])
+    ).toEqual([['stops.0.position', 'Place the stop on the map']])
+    expect(
+      issues({ stops: [stop('Depot', null), stop('Mandera Rd', null)], schoolTime: null }),
+    ).toEqual([])
   })
 
   it('reports a missing name together with the other problems', () => {

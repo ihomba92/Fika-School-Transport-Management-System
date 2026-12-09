@@ -17,9 +17,8 @@ import { DriverRouteMap } from '@/components/map/driver-route-map'
 import { PageHeader } from '@/components/layout/page-header'
 import { useServiceData } from '@/hooks/use-service-data'
 import {
-  minutesPerKm,
+  mapTimes,
   nearestNeighbourOrder,
-  retime,
   routeKm,
 } from '@/lib/stop-order'
 import { routeSchema } from '@/lib/validation/route-schema'
@@ -73,7 +72,6 @@ function RouteForm({ routeId, initial }) {
     control,
     handleSubmit,
     setError,
-    setValue,
     getValues,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(routeSchema), defaultValues: initial })
@@ -86,7 +84,13 @@ function RouteForm({ routeId, initial }) {
   // useWatch (not watch) re-renders with the latest values and works with
   // the React Compiler.
   const stops = useWatch({ control, name: 'stops' })
-  const schoolTime = useWatch({ control, name: 'schoolTime' })
+  // Every time comes from the map (decided 9 Dec 2026): an estimate here,
+  // the road's times once saved. The bus is at the first stop at the start.
+  const placed = stops.every((stop) => stop.position)
+  const estimate = placed
+    ? mapTimes(stops, initial.school, stops[0]?.time || '06:00')
+    : null
+  const schoolTime = estimate?.schoolTime ?? initial.school.time
   // The preview shows the stops placed so far, then the school.
   const preview = [
     ...stops
@@ -112,14 +116,14 @@ function RouteForm({ routeId, initial }) {
     append({
       name: '',
       landmark: '',
-      time: last ? addMinutes(last.time, 5) : '06:15',
+      time: null, // set by the map
       position: null,
       stretch: last?.stretch ?? 1,
     })
   }
 
-  // A shorter order by distance, with new times at the route's current
-  // pace (lib/stop-order.js). The admin checks it before saving.
+  // A shorter order by distance (lib/stop-order.js), keeping the start
+  // first. The map times it on saving. The admin checks it before saving.
   function recalculateOrder() {
     const current = getValues('stops')
     if (current.some((stop) => !stop.position)) {
@@ -134,18 +138,11 @@ function RouteForm({ routeId, initial }) {
       return
     }
     const school = initial.school
-    const pace = minutesPerKm(current, school, getValues('schoolTime'))
-    const { stops: reordered, schoolTime: arrival } = retime(
-      ordered,
-      school,
-      pace,
-    )
-    replace(reordered)
-    setValue('schoolTime', arrival)
+    replace(ordered)
     const before = routeKm(current, school)
-    const after = routeKm(reordered, school)
+    const after = routeKm(ordered, school)
     toast.success('Stops reordered', {
-      description: `About ${before.toFixed(1)} km before, ${after.toFixed(1)} km now. Check the order and times, then save.`,
+      description: `About ${before.toFixed(1)} km before, ${after.toFixed(1)} km now. Check the order, then save.`,
     })
   }
 
@@ -209,12 +206,12 @@ function RouteForm({ routeId, initial }) {
               </button>
             </div>
             <p className="text-sm text-muted-foreground">
-              In driving order for a pickup. The times set the gaps between
-              stops: each pickup time in the schedule starts the route at its
-              own time, and drop-offs run the stops in reverse. A stop where
-              students are picked up can't be removed. Recalculate stop order
-              suggests a shorter order by distance, keeping the start first and
-              the route's current pace.
+              In driving order for a pickup. The map sets every time: the bus
+              is at the start when its trip time begins, and each stop follows
+              by road. Times here are estimates until you save. Drop-offs run
+              the stops in reverse. A stop where students are picked up can't
+              be removed. Recalculate stop order suggests a shorter order by
+              distance, keeping the start first.
             </p>
             {errors.stops?.root && (
               <p className="text-sm font-medium text-danger">
@@ -289,19 +286,19 @@ function RouteForm({ routeId, initial }) {
                         />
                       )}
                     </FormField>
-                    <FormField
-                      id={`stop-${index}-time`}
-                      label="Time"
-                      error={stopErrors.time?.message}
-                    >
-                      {(props) => (
-                        <TextInput
-                          type="time"
-                          {...props}
-                          {...register(`stops.${index}.time`)}
-                        />
-                      )}
-                    </FormField>
+                    {/* Set by the map (decided 9 Dec 2026), shown, not typed. */}
+                    <div className="flex flex-col gap-2">
+                      <span className="text-sm font-semibold">Time</span>
+                      <output
+                        htmlFor={`stop-${index}-name`}
+                        aria-live="polite"
+                        className="flex h-12 items-center rounded-xl bg-muted/60 px-3 font-mono text-sm"
+                      >
+                        {estimate
+                          ? `${index === 0 ? '' : 'about '}${estimate.stops[index]}`
+                          : 'On the map first'}
+                      </output>
+                    </div>
                     {/* A busy route is split into stretches, each with its
                         own bus in the Schedule (decided 7 Dec 2026). */}
                     <FormField
@@ -375,15 +372,15 @@ function RouteForm({ routeId, initial }) {
 
           <div className="grid grid-cols-1 gap-4 rounded-2xl bg-muted/60 p-4 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-end">
             <p className="font-semibold">School (last stop)</p>
-            <FormField
-              id="schoolTime"
-              label="Arrival"
-              error={errors.schoolTime?.message}
-            >
-              {(props) => (
-                <TextInput type="time" {...props} {...register('schoolTime')} />
-              )}
-            </FormField>
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-semibold">Arrival</span>
+              <output
+                aria-live="polite"
+                className="flex h-12 items-center rounded-xl bg-card px-3 font-mono text-sm"
+              >
+                {estimate ? `about ${schoolTime}` : '—'}
+              </output>
+            </div>
           </div>
         </Card>
 
@@ -419,11 +416,4 @@ function IconButton({ label, icon: Icon, ...props }) {
       <Icon className="size-4" aria-hidden="true" />
     </button>
   )
-}
-
-// '06:55' plus 5 minutes → '07:00'
-function addMinutes(time, minutes) {
-  const [h, m] = time.split(':').map(Number)
-  const total = Math.min(h * 60 + m + minutes, 23 * 60 + 59)
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }

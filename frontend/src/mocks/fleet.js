@@ -5,6 +5,7 @@ import { toDateKey } from '@/lib/dates'
 import { nextBusNumber, samePlate } from '@/lib/fleet'
 import { OWN_BUS_SIZE, groupByArea, placementOptions } from '@/lib/grouping'
 import { freeBusSuggestion, routeFit } from '@/lib/route-fit'
+import { mapTimes } from '@/lib/stop-order'
 import {
   busStudents,
   checkShift,
@@ -450,25 +451,31 @@ export async function saveRoute(routeId, values) {
     )
   }
 
+  // Every time comes from the map (decided 9 Dec 2026): the times sent are
+  // ignored. The bus keeps the route's start at the first stop (06:00 for
+  // a new route) and each stop follows by road, as Flask estimates it
+  // without the router.
+  const school = {
+    id: 'school',
+    name: SCHOOL_LOCATION.name,
+    position: SCHOOL_LOCATION.position,
+    landmark: SCHOOL_LOCATION.detail,
+  }
+  const start = existing?.stops[0]?.time ?? '06:00'
+  const times = mapTimes(values.stops, school, start)
   const route = {
     id,
     name: values.name,
     stops: [
-      ...values.stops.map((stop) => ({
+      ...values.stops.map((stop, index) => ({
         id: stop.id || `${id}-${crypto.randomUUID().slice(0, 8)}`,
         name: stop.name,
         landmark: stop.landmark || undefined,
         position: stop.position,
-        time: stop.time,
+        time: times.stops[index],
         stretch: stop.stretch ?? 1,
       })),
-      {
-        id: 'school',
-        name: SCHOOL_LOCATION.name,
-        position: SCHOOL_LOCATION.position,
-        landmark: SCHOOL_LOCATION.detail,
-        time: values.schoolTime,
-      },
+      { ...school, time: times.schoolTime },
     ],
   }
   store.routes = existing

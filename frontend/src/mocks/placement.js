@@ -103,15 +103,23 @@ function where(route, place) {
       stretch: stop.stretch ?? 1,
     }
   }
+  // Times run forward from the start (decided 9 Dec 2026): the new stop is
+  // the one before it plus a minute and the drive; a new first stop is the
+  // start.
   const { index } = cheapestInsertion(route, pin)
-  const after = route.stops[index]
-  const reach = Math.ceil(roadMinutes(metres(pin, after.position)) + 1)
+  const time =
+    index === 0
+      ? route.stops[0].time
+      : toClock(
+          toMinutes(route.stops[index - 1].time) +
+            Math.ceil(roadMinutes(metres(route.stops[index - 1].position, pin)) + 1),
+        )
   return {
     stop: {
       shared: false,
       name: streetName(place.address),
       metres: nearestMetres(route, pin),
-      time: toClock(toMinutes(after.time) - reach),
+      time,
     },
     stretch: stretchAt(route, index),
     index,
@@ -203,12 +211,16 @@ function placeRun(student, run, route) {
   const found = where(route, place)
   let stopId = found.stop.id
   if (!found.stop.shared) {
-    // A new stop where it adds least; the stops before it start earlier.
+    // A new stop where it adds least; the stops after it, and the school,
+    // come later by the detour (decided 9 Dec 2026).
     const { added } = cheapestInsertion(route, place.position)
-    const earlier = found.index > 0 ? Math.ceil(roadMinutes(added) + 1) : 0
+    const later =
+      found.index > 0
+        ? Math.ceil(roadMinutes(added) + 1)
+        : Math.ceil(roadMinutes(metres(place.position, route.stops[0].position)) + 1)
     stopId = `${route.id}-${Math.random().toString(16).slice(2, 10)}`
     route.stops.forEach((stop, i) => {
-      if (i < found.index) stop.time = toClock(toMinutes(stop.time) - earlier)
+      if (i >= found.index) stop.time = toClock(toMinutes(stop.time) + later)
     })
     route.stops.splice(found.index, 0, {
       id: stopId,

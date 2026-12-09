@@ -77,6 +77,12 @@ class Config:
     GEOCODER_USER_AGENT = (
         os.environ.get("GEOCODER_USER_AGENT") or "Fika school transport (fika.school)"
     )
+    # The road between stops (Module 5): an OSRM server. The public demo is
+    # best-effort and for light use; Fika asks it only when a route's stops
+    # change (app/routing.py). Point this at your own or a paid OSRM server
+    # when Fika goes live. Empty ROUTER_URL turns the router off: straight
+    # lines and estimated times.
+    ROUTER_URL = os.environ.get("ROUTER_URL", "https://router.project-osrm.org")
 
     # The school: every route ends here (Module 3, decided 1 Dec 2026). One
     # install serves one school. Defaults are the front end's sample school.
@@ -115,6 +121,9 @@ class DevelopmentConfig(Config):
 
 class TestingConfig(Config):
     TESTING = True
+    # Tests never call the real router: straight lines and estimated times,
+    # unless a test stands in for it (tests/test_routing.py).
+    ROUTER_URL = ""
     LOG_FORMAT = "console"
     LOG_LEVEL = "WARNING"
     SECRET_KEY = "test-secret"

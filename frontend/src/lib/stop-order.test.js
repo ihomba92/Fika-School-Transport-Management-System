@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   legMinutes,
+  mapTimes,
   minutesPerKm,
   nearestNeighbourOrder,
   retime,
@@ -58,5 +59,21 @@ describe('routeKm', () => {
     expect(routeKm(nearestNeighbourOrder(zigzag), school)).toBeLessThan(
       routeKm(zigzag, school),
     )
+  })
+})
+
+describe('mapTimes', () => {
+  // As app/routing.py estimates without the router (decided 9 Dec 2026).
+  it('times stops forward from the start along the road', () => {
+    const stops = [
+      { position: [-1.3, 36.78] },
+      { position: [-1.29, 36.78] },
+    ]
+    const school = { position: [-1.28, 36.78] }
+    // 1.11 km × 1.4 at 20 km/h is 4.67 minutes, plus a minute standing.
+    expect(mapTimes(stops, school, '06:00')).toEqual({
+      stops: ['06:00', '06:06'],
+      schoolTime: '06:12',
+    })
   })
 })

@@ -20,6 +20,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 
 from app.extensions import db
@@ -193,17 +194,31 @@ class Route(db.Model):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
+    # The road the bus takes (Module 5, decided 9 Dec 2026): from the first
+    # stop to the school, as [lat, lng] points, and the driving minutes of
+    # each leg between consecutive stops (the last leg ends at the school).
+    # Asked of the router when the stops change and kept here; empty when it
+    # couldn't be reached, and the line is drawn straight. `road_key` says
+    # which stops they were worked out for (app/routing.py).
+    road_line: Mapped[list | None] = mapped_column(JSONB)
+    leg_minutes: Mapped[list | None] = mapped_column(JSONB)
+    road_key: Mapped[str | None] = mapped_column(String(64))
+
     stops = relationship(
         "Stop", order_by="Stop.position", cascade="all, delete-orphan", back_populates="route"
     )
 
     def to_dict(self):
-        """The contract's Route: its stops, then the school."""
-        return {
+        """The contract's Route: its stops, then the school, and the road
+        line when it is known."""
+        route = {
             "id": self.id,
             "name": self.name,
             "stops": [stop.to_dict() for stop in self.stops] + [school_stop(self.school_time)],
         }
+        if self.road_line:
+            route["line"] = self.road_line
+        return route
 
 
 class Stop(db.Model):

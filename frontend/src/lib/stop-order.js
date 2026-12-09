@@ -76,3 +76,26 @@ function toClock(total) {
   const hours = String(Math.floor(total / 60)).padStart(2, '0')
   return `${hours}:${String(total % 60).padStart(2, '0')}`
 }
+
+// Stop times as the server works them out without the router (decided 9
+// Dec 2026): forward from the start at the first stop, each next stop a
+// minute standing plus the drive (straight distance × 1.4 at 20 km/h). The
+// minutes add up before rounding up. On saving, the server times the route
+// along the real road, so this is "about". Returns each stop's time and
+// the arrival at school.
+const STOP_MINUTES = 1
+const KM_PER_HOUR = 20
+const MAP_ROAD_FACTOR = 1.4 // app/geo.py
+
+export function mapTimes(stops, school, start) {
+  const points = [...stops.map((stop) => stop.position), school.position]
+  const base = toMinutes(start)
+  let reach = 0
+  const times = [toClock(base)]
+  for (let i = 1; i < points.length; i += 1) {
+    const km = distanceKm(points[i - 1], points[i]) * MAP_ROAD_FACTOR
+    reach += STOP_MINUTES + (km / KM_PER_HOUR) * 60
+    times.push(toClock(base + Math.ceil(reach)))
+  }
+  return { stops: times.slice(0, -1), schoolTime: times.at(-1) }
+}

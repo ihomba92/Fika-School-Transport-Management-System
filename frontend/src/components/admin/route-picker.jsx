@@ -197,7 +197,7 @@ function stopLine({ run, stop, sameStopAsPickup }) {
   if (run === 'morning') {
     return stop.shared
       ? `Shares the stop ${stop.name}, ${distance(stop.metres)} away, at ${stop.time}.`
-      : `A new stop, ${stop.name}, at about ${stop.time}. Earlier stops move a little earlier.`
+      : `A new stop, ${stop.name}, at about ${stop.time}. Later stops move a little later.`
   }
   if (sameStopAsPickup) {
     return `Gets off at the same stop as the pickup, ${stop.name}.`

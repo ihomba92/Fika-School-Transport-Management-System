@@ -14,6 +14,7 @@ from datetime import time as datetime_time
 from flask import current_app, jsonify, request
 from sqlalchemy.exc import IntegrityError
 
+from app import routing  # called at request time: app.routing uses app.fleet too
 from app.auth.email_links import send_driver_welcome_email
 from app.auth.routes import body
 from app.clock import now
@@ -352,6 +353,8 @@ def list_routes():
                 "suggestion": free_bus_suggestion(fit, seats, len(on_route), free_buses),
                 "stops": [{**stop, "riders": []} for stop in stops],
                 "withoutStop": 0,
+                # The road from the first stop to the school (Module 5).
+                **({"line": route.road_line} if route.road_line else {}),
             }
         )
     return {
@@ -407,6 +410,9 @@ def check_removed_stops(route, sent):
         )
 
 
+STORED_START_TIME = datetime_time(6, 0)  # routing.STORED_START, until timed
+
+
 def save_stops(route, sent):
     """Stops sent with the id of one of this route's stops are kept and
     changed; the others are new; this route's stops not sent are removed."""
@@ -419,13 +425,17 @@ def save_stops(route, sent):
         stop.name = values["name"]
         stop.landmark = values["landmark"]
         stop.latitude, stop.longitude = values["position"]
-        stop.arrives_at = values["arrives_at"]
+        if stop.arrives_at is None:
+            stop.arrives_at = STORED_START_TIME  # timed by refresh_road
         if values.get("stretch"):
             stop.stretch = values["stretch"]
         elif stop.stretch is None:
             stop.stretch = 1
         stops.append(stop)
     route.stops = stops  # delete-orphan removes the stops left out
+    # Every stop's time, and the arrival at school, come from the road
+    # (decided 9 Dec 2026).
+    routing.refresh_road(route)
 
 
 def commit_route(name):
@@ -445,7 +455,7 @@ def create_route():
         raise name_taken_error(values["name"])
 
     route = Route(
-        id=f"route-{secrets.token_hex(4)}", name=values["name"], school_time=values["school_time"]
+        id=f"route-{secrets.token_hex(4)}", name=values["name"], school_time=STORED_START_TIME
     )
     save_stops(route, values["stops"])
     db.session.add(route)
@@ -464,7 +474,6 @@ def update_route(route_id):
     check_removed_stops(route, values["stops"])
 
     route.name = values["name"]
-    route.school_time = values["school_time"]
     save_stops(route, values["stops"])
     commit_route(values["name"])
     log.info("route.updated", route_id=route.id, stops=len(route.stops))

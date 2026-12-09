@@ -2245,6 +2245,13 @@ components:
         id: { type: string }
         name: { type: string }
         stops: { type: array, items: { $ref: '#/components/schemas/Stop' } }
+        line:
+          type: array
+          items: { $ref: '#/components/schemas/Position' }
+          description: |
+            The road the bus takes from the first stop to the school, as points
+            to draw (Module 5, decided 9 Dec 2026). Left out when the router
+            couldn't be reached: draw straight lines between the stops.
     RouteForm:
       type: object
       required: [name, stops, schoolTime]
@@ -3190,6 +3197,10 @@ components:
                               name: { type: string }
                               grade: { $ref: '#/components/schemas/Grade' }
               withoutStop: { type: integer, description: Students on the route with no stop yet. }
+              line:
+                type: array
+                items: { $ref: '#/components/schemas/Position' }
+                description: The road from the first stop to the school, when the router gave it (Module 5).
         freeBuses: { type: array, items: { $ref: '#/components/schemas/Bus' }, description: Buses with no route in the shift on now. }
     WaitingGroups:
       type: object
