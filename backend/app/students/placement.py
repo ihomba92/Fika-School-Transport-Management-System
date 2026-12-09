@@ -4,10 +4,10 @@ child's pin becomes a stop.
 - Within 100 m of a stop on the route, the child shares it. Its time
   doesn't change.
 - Otherwise a new stop goes where it adds the least distance to the route.
-  The school time stays fixed, so the stops before it start earlier by the
-  minutes the detour takes; the stops after it keep their times.
-- A stop nobody uses any more is removed, and the stops before it start
-  later again by the minutes it saved.
+  Times run forward from the start (decided 9 Dec 2026): the stops after
+  it, and the arrival at school, come later by the minutes the detour takes.
+- A stop nobody uses any more is removed, and the stops after it come
+  earlier again by the minutes it saved.
 
 Distances are straight lines × 1.4 for roads, at 20 km/h through traffic,
 plus 1 minute to stop. Good enough to order stops and move times by a few
@@ -20,30 +20,12 @@ in pickup order and ending at the school, each with `position` and `time`.
 import math
 
 from app.fleet.trip_times import to_clock, to_minutes
+from app.geo import STOP_MINUTES, metres, road_minutes  # noqa: F401  (used by callers too)
 
 SHARE_METRES = 100
 # A route whose nearest stop is further than this from the child's pin gets
 # a warning on the card (decided 7 Dec 2026).
 FAR_METRES = 1500
-ROAD_FACTOR = 1.4
-KM_PER_HOUR = 20
-STOP_MINUTES = 1
-EARTH_METRES = 6_371_000
-
-
-def metres(a, b):
-    """Straight-line distance between two [lat, lng] points."""
-    lat1, lng1, lat2, lng2 = map(math.radians, (*a, *b))
-    h = (
-        math.sin((lat2 - lat1) / 2) ** 2
-        + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
-    )
-    return 2 * EARTH_METRES * math.asin(math.sqrt(h))
-
-
-def road_minutes(straight_metres):
-    """Minutes to drive a straight-line distance through Nairobi traffic."""
-    return straight_metres * ROAD_FACTOR / (KM_PER_HOUR * 1000 / 60)
 
 
 def shared_stop(stops, pin):
@@ -93,42 +75,52 @@ def stretch_at(stops, index):
 
 def insert_stop(stops, pin, name, landmark=None):
     """The route's stops with a new one at the cheapest place: (stops, new
-    stop). The new stop's time is the next stop's less the drive to it and
-    the minute to stop; every stop before it starts earlier by the detour.
-    It joins the stretch of the stops around it."""
+    stop), timed forward from the start (decided 9 Dec 2026). The new stop
+    is the one before it, plus a minute standing there and the drive; every
+    stop after it, and the school, come later by the detour. A new first
+    stop is where the bus now starts, and everything after it moves later.
+    It joins the stretch of the stops around it. This is the card's preview;
+    on saving, app/routing.py times the whole route from the road."""
     index, added = cheapest_insertion(stops, pin)
-    after = stops[index]
-    reach_next = math.ceil(road_minutes(metres(pin, after["position"])) + STOP_MINUTES)
+    if index == 0:
+        first = stops[0]
+        when = to_minutes(first["time"])
+        later = math.ceil(STOP_MINUTES + road_minutes(metres(pin, first["position"])))
+    else:
+        before = stops[index - 1]
+        reach = math.ceil(STOP_MINUTES + road_minutes(metres(before["position"], pin)))
+        when = to_minutes(before["time"]) + reach
+        later = detour_minutes(added)
     new = {
         "id": None,  # the caller gives it one when saving
         "name": name,
         "position": list(pin),
-        "time": to_clock(to_minutes(after["time"]) - reach_next),
+        "time": to_clock(when),
         "stretch": stretch_at(stops, index),
     }
     if landmark:
         new["landmark"] = landmark
-    earlier = detour_minutes(added) if index > 0 else 0
     moved = [
-        {**s, "time": to_clock(to_minutes(s["time"]) - earlier)} if i < index else s
+        {**s, "time": to_clock(to_minutes(s["time"]) + later)} if i >= index else s
         for i, s in enumerate(stops)
     ]
     return [*moved[:index], new, *moved[index:]], new
 
 
 def remove_stop(stops, stop_id):
-    """The route's stops without one nobody uses: the stops before it start
-    later by the minutes it took (none if it was the first stop)."""
+    """The route's stops without one nobody uses: the stops after it, and
+    the school, come earlier by the minutes it took. Removing the first stop
+    makes the next one the start."""
     index = next(i for i, s in enumerate(stops) if s["id"] == stop_id)
     if index == 0:
-        saved = 0
+        saved = to_minutes(stops[1]["time"]) - to_minutes(stops[0]["time"])
     else:
         before = stops[index - 1]["position"]
         here = stops[index]["position"]
         after = stops[index + 1]["position"]
         saved = detour_minutes(metres(before, here) + metres(here, after) - metres(before, after))
     return [
-        {**s, "time": to_clock(to_minutes(s["time"]) + saved)} if i < index else s
+        {**s, "time": to_clock(to_minutes(s["time"]) - saved)} if i > index else s
         for i, s in enumerate(stops)
         if i != index
     ]

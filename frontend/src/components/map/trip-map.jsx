@@ -21,7 +21,8 @@ export function TripMap({
   className,
 }) {
   const { bus, stops, progress, yourStopId } = trip
-  const route = stops.map((stop) => stop.position)
+  // The road when the trip carries it (Module 6), else stop to stop.
+  const route = trip.line?.length ? trip.line : stops.map((stop) => stop.position)
   const lastIndex = stops.length - 1
 
   // Icons are rebuilt only when their text changes, not on every render.

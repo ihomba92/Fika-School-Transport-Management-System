@@ -142,6 +142,7 @@ export function RouteDetails({ route, shift, timesTrip }) {
       <Card className="overflow-hidden">
         <DriverRouteMap
           stops={mapStops}
+          line={route.line}
           nextStopIndex={-1}
           busPosition={null}
           className="h-64 sm:h-80"

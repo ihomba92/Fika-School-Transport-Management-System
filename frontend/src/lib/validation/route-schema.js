@@ -17,7 +17,8 @@ const stopSchema = z.object({
     .min(2, 'Name the stop, for example the street')
     .max(60, 'Keep the name under 60 characters'),
   landmark: z.string().trim().max(120, 'Keep the note under 120 characters'),
-  time,
+  // Set by the map on saving (decided 9 Dec 2026); sent only as it was.
+  time: time.optional().nullable(),
   // Checked below with the other rules, so every problem shows at once.
   position: z.array(z.number()).length(2).nullable(),
   // Which stretch of a split route the stop is on: each stretch has its
@@ -33,7 +34,7 @@ export const routeSchema = z
       .min(2, 'Name the route, for example "Kilimani route"')
       .max(60, 'Keep the name under 60 characters'),
     stops: z.array(stopSchema).min(1, 'Add at least one stop'),
-    schoolTime: time,
+    schoolTime: time.optional().nullable(),
   })
   .superRefine(
     (route, context) => {
@@ -61,22 +62,7 @@ export const routeSchema = z
         }
         expected = stretch
       }
-      // The bus reaches each stop after the one before, and the school last.
-      const times = [...route.stops.map((stop) => stop.time), route.schoolTime]
-      times.forEach((value, index) => {
-        const before = times[index - 1]
-        if (index === 0 || !TIME.test(value) || !TIME.test(before)) return
-        if (value <= before) {
-          context.addIssue({
-            code: 'custom',
-            path:
-              index === times.length - 1
-                ? ['schoolTime']
-                : ['stops', index, 'time'],
-            message: `Make this later than ${before}`,
-          })
-        }
-      })
+      // No time checks: the map sets every time (decided 9 Dec 2026).
     },
     // Run these checks even when a name is missing, so the admin sees every
     // problem after one tap on Save.

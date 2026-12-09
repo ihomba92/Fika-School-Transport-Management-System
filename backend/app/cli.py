@@ -294,3 +294,28 @@ def register_commands(app):
         click.echo(f"Added {seed_sample_routes()} sample routes.")
         click.echo(f"Added {seed_sample_week()} shift rows for this school week.")
         click.echo(f"Added {seed_sample_students()} sample students.")
+
+    @app.cli.command("roads")
+    @click.option(
+        "--all", "every", is_flag=True, help="Ask again even for routes that have a road."
+    )
+    def roads(every):
+        """Ask the router for each route's road and time every stop from it
+        (Module 5). One route a second; routes already up to date are skipped."""
+        from app.models import Route
+        from app.routing import refresh_road
+
+        count = drawn = 0
+        for route in db.session.scalars(db.select(Route).order_by(Route.name)):
+            if every:
+                route.road_key = None
+            refresh_road(route)
+            count += 1
+            drawn += route.road_line is not None
+            click.echo(
+                f"{route.name}: "
+                + ("road from the router" if route.road_line else "estimated, straight line")
+                + f", reaches school {route.school_time.strftime('%H:%M')}"
+            )
+        db.session.commit()
+        click.echo(f"{drawn} of {count} routes have a road from the router.")

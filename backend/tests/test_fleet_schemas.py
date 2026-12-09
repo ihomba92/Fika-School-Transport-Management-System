@@ -187,12 +187,12 @@ def route_errors(values):
 def test_accepts_a_route_and_trims_the_name():
     route = RouteSchema().load(VALID_ROUTE)
     assert route["name"] == "Kileleshwa route"
-    assert route["school_time"] == time(7, 10)
+    # Times come from the map (decided 9 Dec 2026): sent ones are dropped.
+    assert "school_time" not in route
     assert route["stops"][0] == {
         "id": None,
         "name": "Kileleshwa depot",
         "landmark": None,
-        "arrives_at": time(6, 20),
         "position": [-1.29, 36.78],
         "stretch": None,  # left out: a kept stop keeps its own, a new one is on 1
     }
@@ -203,17 +203,19 @@ def test_keeps_a_saved_stops_id_and_ignores_what_the_editor_adds():
     assert RouteSchema().load(sent)["stops"][0]["id"] == "depot"
 
 
-def test_needs_every_stop_on_the_map_at_a_later_time_than_the_one_before():
+def test_needs_every_stop_on_the_map_and_ignores_the_times_sent():
+    # Times out of order no longer matter: the map times every stop.
     assert route_errors(
         {
             "stops": [stop("Depot", "06:20", None), stop("Mandera Rd", "06:20")],
             "schoolTime": "06:10",
         }
-    ) == {
-        "stops.0.position": "Place the stop on the map",
-        "stops.1.time": "Make this later than 06:20",
-        "schoolTime": "Make this later than 06:20",
-    }
+    ) == {"stops.0.position": "Place the stop on the map"}
+
+
+def test_a_route_needs_no_times_at_all():
+    sent = {"name": "Kileleshwa route", "stops": [{"name": "Depot", "position": [-1.29, 36.78]}]}
+    assert RouteSchema().load(sent)["stops"][0]["name"] == "Depot"
 
 
 def test_reports_a_missing_name_together_with_the_other_problems():

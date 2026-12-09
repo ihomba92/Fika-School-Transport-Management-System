@@ -12,6 +12,7 @@ from test_parent_children import form_from, put
 from app.cli import seed_sample_fleet, seed_sample_routes, seed_sample_students, seed_sample_week
 from app.extensions import db
 from app.models import Bus, Place, PlaceKind, Route, Shift, Stage, Stop, Student
+from app.routing import refresh_road
 from app.students import admin_students, applications
 from app.students import routes as student_routes
 from conftest import bearer, log_in
@@ -46,6 +47,15 @@ def assign(client, office, student_id, morning, evening):
         "evening": {"routeId": evening} if evening else None,
     }
     return client.put(f"{STUDENTS}/{student_id}/assignment", json=body, headers=office)
+
+
+def timed_by_the_map(route_id):
+    """The sample routes keep the times typed into the sample data; time
+    them by the road first, as any change to their stops would (decided 9
+    Dec 2026), so a test compares map times with map times."""
+    refresh_road(db.session.get(Route, route_id))
+    db.session.commit()
+    return route_stops(route_id)
 
 
 def route_stops(route_id):
@@ -104,7 +114,7 @@ def test_an_application_has_no_choices_yet(client, office):
 def test_placing_makes_a_stop_and_the_child_joins_students(client, office):
     nearest = options(client, office, "waiting-2")["morning"]["options"][0]
     route_id = nearest["route"]["id"]
-    before = route_stops(route_id)
+    before = timed_by_the_map(route_id)
 
     response = assign(client, office, "waiting-2", route_id, route_id)
     assert response.status_code == 200, response.get_json()
@@ -124,9 +134,10 @@ def test_placing_makes_a_stop_and_the_child_joins_students(client, office):
         assert len(after) == len(before) + 1
         assert stop.name == "Kileleshwa"
         index = [i for i, _ in after].index(stop.id)
-        # The stops before it start earlier; the ones after it keep their times.
-        assert all(a[1] < b[1] for a, b in zip(after[:index], before[:index], strict=True))
-        assert after[index + 1 :] == before[index:]
+        # Forward from the start (decided 9 Dec 2026): the stops before it
+        # keep their times; the ones after it come later.
+        assert after[:index] == before[:index]
+        assert all(a[1] > b[1] for a, b in zip(after[index + 1 :], before[index:], strict=True))
     # Same pin for pickup and drop-off: one stop for both runs.
     assert tumaini.place(PlaceKind.DROPOFF).stop_id == stop.id
 
@@ -152,7 +163,7 @@ def test_a_pin_within_100_m_shares_the_stop(client, office):
 def test_moving_to_another_route_gives_the_old_one_its_times_back(client, office):
     choices = options(client, office, "waiting-2")["morning"]["options"]
     first, second = choices[0]["route"]["id"], choices[1]["route"]["id"]
-    untouched = route_stops(first)
+    untouched = timed_by_the_map(first)
     assign(client, office, "waiting-2", first, first)
     assert assign(client, office, "waiting-2", second, second).status_code == 200
     assert route_stops(first) == untouched

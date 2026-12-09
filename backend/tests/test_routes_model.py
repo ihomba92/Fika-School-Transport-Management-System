@@ -5,7 +5,7 @@ from datetime import time
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.cli import seed_sample_routes
+from app.cli import seed_sample_fleet, seed_sample_routes
 from app.config import _position
 from app.extensions import db
 from app.models import Route, Stop
@@ -65,3 +65,21 @@ def test_the_school_position_setting(monkeypatch):
     assert _position("SCHOOL_POSITION", None) == [-1.25, 36.8]
     monkeypatch.setenv("SCHOOL_POSITION", "")
     assert _position("SCHOOL_POSITION", [0, 0]) == [0, 0]
+
+
+# ── The road (Module 5, Part 1) ───────────────────────────────────────────
+
+
+def test_a_route_draws_its_road_once_it_is_known(app, trip_times):
+    seed_sample_fleet()
+    seed_sample_routes()
+    route = db.session.get(Route, "route-kilimani")
+    assert "line" not in route.to_dict()  # not asked yet: straight lines
+    route.road_line = [[-1.302, 36.799], [-1.3, 36.79], [-1.2805, 36.769]]
+    route.leg_minutes = [4.5, 7.0]
+    route.road_key = "k" * 64
+    db.session.commit()
+    db.session.expire_all()
+    saved = db.session.get(Route, "route-kilimani")
+    assert saved.to_dict()["line"][1] == [-1.3, 36.79]
+    assert saved.leg_minutes == [4.5, 7.0]

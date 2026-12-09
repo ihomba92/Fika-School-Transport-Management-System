@@ -8,6 +8,7 @@ from datetime import time
 from app.extensions import db
 from app.fleet.trip_times import trip_for
 from app.models import Bus, Place, Route, Stop
+from app.routing import refresh_road
 from app.students.buses import KIND_OF_RUN, route_buses
 from app.students.listing import bus_loads
 from app.students.placement import (
@@ -166,6 +167,7 @@ def _write_times(route, stops):
         row = rows[values["id"]]
         row.position = position
         row.arrives_at = _clock(values["time"])
+    route.stops.sort(key=lambda row: row.position)  # the list in the new order too
 
 
 def remove_if_unused(stop_id):
@@ -185,6 +187,7 @@ def remove_if_unused(stop_id):
     route.stops.remove(stop)  # delete-orphan deletes the row
     db.session.flush()
     _write_times(route, remaining)
+    refresh_road(route)  # the road and every time, now without that stop
     return True
 
 
@@ -226,6 +229,7 @@ def place_run(student, run, route):
         db.session.flush()
         new["id"] = stop.id
         _write_times(route, moved)
+        refresh_road(route)  # the road and every time, with the new stop
     place.stop_id = stop.id
     setattr(student, f"{run}_route_id", route.id)
     return stop

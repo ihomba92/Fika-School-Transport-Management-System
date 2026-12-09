@@ -173,7 +173,14 @@ def test_creates_a_route_ending_at_the_school(client, admin):
         "Greenfield Academy",
     ]
     assert route["stops"][0]["id"].startswith(f"{route['id']}-")
-    assert route["stops"][-1] == {**SCHOOL, "time": "07:10"}
+    # Times come from the map, not the 06:20 / 06:30 / 07:10 sent (decided 9
+    # Dec 2026): a new route starts at 06:00 and each stop follows by road.
+    times = [s["time"] for s in route["stops"]]
+    assert times[0] == "06:00"
+    assert times == sorted(times) and len(set(times)) == 3
+    assert {k: v for k, v in route["stops"][-1].items() if k != "time"} == {
+        k: v for k, v in SCHOOL.items() if k != "time"
+    }
 
 
 def test_route_names_are_unique_whatever_the_capitals(client, admin):
@@ -188,11 +195,15 @@ def test_route_names_are_unique_whatever_the_capitals(client, admin):
 
 
 def test_a_bad_route_gets_a_message_per_stop_field(client, admin):
-    late = {**NEW_ROUTE, "stops": [stop("Depot", "06:20"), stop("Mandera Rd", "06:20")]}
-    response = client.post(ROUTES, json=late, headers=admin)
+    off_map = {**NEW_ROUTE, "stops": [stop("Depot", "06:20"), stop("Mandera Rd", "6pm")]}
+    off_map["stops"][0]["position"] = None
+    response = client.post(ROUTES, json=off_map, headers=admin)
     assert response.status_code == 422
     assert_matches_contract(response, "/admin/routes", "post")
-    assert response.get_json()["error"]["fields"] == {"stops.1.time": "Make this later than 06:20"}
+    assert response.get_json()["error"]["fields"] == {
+        "stops.0.position": "Place the stop on the map",
+        "stops.1.time": "Use a time like 06:45",  # an older screen's time is still checked
+    }
 
 
 # ── PUT /admin/routes/{routeId} ───────────────────────────────────────────
@@ -220,6 +231,11 @@ def test_saving_keeps_changes_adds_and_removes_stops_by_id(client, admin):
     assert stops[2]["id"] == third["id"]
     assert stops[1]["id"].startswith("route-westlands-")
     assert db.session.get(Stop, second["id"]) is None
+    # The 06:25 and 07:15 sent are ignored: the first stop keeps its start,
+    # and every later time, the school's too, comes from the road.
+    assert stops[0]["time"] == first["time"]
+    times = [s["time"] for s in stops]
+    assert times == sorted(times) and stops[-1]["time"] != "07:15"
 
 
 def test_a_route_can_keep_its_own_name(client, admin):

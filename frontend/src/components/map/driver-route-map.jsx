@@ -19,11 +19,13 @@ const PLAIN_STOP_ICON = stopMarker(false)
 // `stops` come from tripRun(); `busPosition` is [lat, lng] or null.
 export function DriverRouteMap({
   stops,
+  line,
   nextStopIndex,
   busPosition,
   className,
 }) {
-  const route = stops.map((stop) => stop.position)
+  // The road when it is known (Module 5), else straight from stop to stop.
+  const route = line?.length ? line : stops.map((stop) => stop.position)
 
   // Number only the stops with students, in the order the bus reaches them.
   const numbered = useMemo(() => {

@@ -60,29 +60,32 @@ def test_a_new_stop_goes_where_it_adds_least():
     assert cheapest_insertion(ROUTE, [-1.31, LNG])[0] == 0
 
 
-def test_stops_before_a_new_one_start_earlier_and_school_time_stays():
+def test_stops_after_a_new_one_come_later_and_the_start_stays():
+    # Times run forward from the start (decided 9 Dec 2026).
     stops, new = insert_stop(ROUTE, [-1.285, LNG + 0.0018], "Mbaazi Ave", "By the kiosk")
     assert [s["id"] for s in stops] == ["a", "b", None, "c", "school"]
     assert new["name"] == "Mbaazi Ave" and new["landmark"] == "By the kiosk"
     assert "06:40" < new["time"] < "06:50"
     detour = detour_minutes(cheapest_insertion(ROUTE, [-1.285, LNG + 0.0018])[1])
-    assert stops[0]["time"] == f"06:{30 - detour}"
-    assert stops[1]["time"] == f"06:{40 - detour}"
-    assert (stops[3]["time"], stops[4]["time"]) == ("06:50", "07:00")
+    assert (stops[0]["time"], stops[1]["time"]) == ("06:30", "06:40")
+    assert stops[3]["time"] == f"06:{50 + detour}"
+    assert stops[4]["time"] == f"07:{detour:02d}"
 
 
-def test_a_new_first_stop_moves_no_one():
+def test_a_new_first_stop_is_the_start_and_moves_the_rest_later():
     stops, new = insert_stop(ROUTE, [-1.31, LNG], "Langata Rd")
-    assert stops[0] is new and new["time"] < "06:30"
-    assert [s["time"] for s in stops[1:]] == ["06:30", "06:40", "06:50", "07:00"]
+    assert stops[0] is new and new["time"] == "06:30"
+    later = [s["time"] for s in stops[1:]]
+    assert all(t > old for t, old in zip(later, ["06:30", "06:40", "06:50", "07:00"], strict=True))
 
 
 def test_removing_a_stop_gives_its_minutes_back():
     stops, new = insert_stop(ROUTE, [-1.285, LNG + 0.0018], "Mbaazi Ave")
     new["id"] = "new"
     assert remove_stop(stops, "new") == ROUTE
-    # Removing the first stop moves no one.
-    assert [s["time"] for s in remove_stop(ROUTE, "a")] == ["06:40", "06:50", "07:00"]
+    # Removing the first stop: the next one is the start, at the start time,
+    # and everything after it comes earlier with it.
+    assert [s["time"] for s in remove_stop(ROUTE, "a")] == ["06:30", "06:40", "06:50"]
 
 
 @pytest.mark.parametrize(

@@ -173,8 +173,8 @@ class DriverSchema(StrictSchema):
 def clock_field(**kwargs):
     """A time such as 06:45 (route-schema.js: "Use a time like 06:45")."""
     message = "Use a time like 06:45"
+    kwargs.setdefault("required", True)
     return fields.String(
-        required=True,
         validate=validate.Regexp(CLOCK, error=message),
         error_messages={"required": message, "null": message},
         **kwargs,
@@ -217,7 +217,9 @@ class StopFormSchema(StrictSchema):
         allow_none=True,
         validate=validate.Length(max=120, error="Keep the note under 120 characters"),
     )
-    time = clock_field()
+    # Stop times come from the map (decided 9 Dec 2026): a time an older
+    # screen still sends is checked for its form and then ignored.
+    time = clock_field(required=False, load_default=None, allow_none=True)
     position = Position(required=True)
     # Which stretch of a split route the stop is on (decided 7 Dec 2026).
     # Left out, a kept stop keeps its stretch and a new one joins stretch 1.
@@ -254,30 +256,10 @@ class RouteSchema(StrictSchema):
         validate=validate.Length(min=1, error="Add at least one stop"),
         error_messages={"required": "Add at least one stop"},
     )
-    school_time = clock_field(data_key="schoolTime")
-
-    # Runs even when other fields failed, on what was sent, so the admin sees
-    # every problem after one tap on Save (as the front end does).
-    @validates_schema(skip_on_field_errors=False, pass_original=True)
-    def times_in_order(self, data, original, **kwargs):
-        """The bus reaches each stop after the one before, and the school last."""
-        stops = original.get("stops") if isinstance(original, dict) else None
-        if not isinstance(stops, list) or not stops:
-            return
-        times = [s.get("time") if isinstance(s, dict) else None for s in stops]
-        times.append(original.get("schoolTime"))
-        errors = {}
-        for index in range(1, len(times)):
-            value, before = times[index], times[index - 1]
-            if not (_is_clock(value) and _is_clock(before)) or value > before:
-                continue
-            message = f"Make this later than {before}"
-            if index == len(times) - 1:
-                errors["schoolTime"] = [message]
-            else:
-                errors.setdefault("stops", {})[index] = {"time": [message]}
-        if errors:
-            raise ValidationError(errors)
+    # The arrival at school comes from the map too (decided 9 Dec 2026).
+    school_time = clock_field(
+        data_key="schoolTime", required=False, load_default=None, allow_none=True
+    )
 
     @validates_schema(skip_on_field_errors=False, pass_original=True)
     def stretches_in_order(self, data, original, **kwargs):
@@ -298,11 +280,11 @@ class RouteSchema(StrictSchema):
             expected = stretch
 
     @post_load
-    def to_table_values(self, data, **kwargs):
-        """Times as datetime.time, as the tables store them."""
-        data["school_time"] = datetime.time.fromisoformat(data["school_time"])
+    def drop_times(self, data, **kwargs):
+        """Times sent by an older screen are not used: the map sets them."""
+        data.pop("school_time", None)
         for stop in data["stops"]:
-            stop["arrives_at"] = datetime.time.fromisoformat(stop.pop("time"))
+            stop.pop("time", None)
         return data
 
 
