@@ -9,11 +9,14 @@ from app.cli import seed_sample_fleet, seed_sample_routes, seed_sample_students
 from app.extensions import db
 from app.models import (
     AlreadyHandled,
+    DismissedGroup,
     NotAccepted,
+    NotOnRoute,
     Place,
     PlaceKind,
     Plan,
     Role,
+    Route,
     Stage,
     Student,
     User,
@@ -229,6 +232,57 @@ def test_the_sample_school_starts_with_six_children_waiting_on_their_cards(app, 
 def test_the_database_refuses_on_route_without_a_joined_date(app, application):
     application.accept(NOON)
     application.stage = Stage.ON_ROUTE
+    with pytest.raises(IntegrityError):
+        db.session.commit()
+    db.session.rollback()
+
+
+# ── Modules 4 and 5, Part 3: taken off a route ────────────────────────────
+
+
+def on_a_route(application):
+    application.accept(NOON)
+    application.morning_route_id = db.session.scalar(db.select(Route.id).limit(1))
+    application.place_on_route(NOON)
+    db.session.commit()
+    return application
+
+
+def test_taken_off_a_route_waits_again_and_stays_a_student(app, application):
+    student = on_a_route(application)
+    student.take_off_route()
+    db.session.commit()
+    assert student.stage == Stage.NEEDS_ROUTE
+    assert student.morning_route_id is None and student.evening_route_id is None
+    assert student.joined_at == NOON  # still on Students, still paying from then
+    assert student.waits_again
+    assert not student.awaits_first_route  # not back on New applications
+    student.place_on_route(NOON + timedelta(days=5))
+    assert student.stage == Stage.ON_ROUTE and student.joined_at == NOON
+
+
+def test_only_a_student_on_a_route_can_be_taken_off(app, application):
+    with pytest.raises(NotOnRoute):
+        application.take_off_route()
+    application.accept(NOON)
+    with pytest.raises(NotOnRoute):
+        application.take_off_route()
+    assert not application.waits_again
+
+
+def test_the_database_refuses_a_route_for_a_student_not_on_one(app, application):
+    application.accept(NOON)
+    application.evening_route_id = db.session.scalar(db.select(Route.id).limit(1))
+    with pytest.raises(IntegrityError):
+        db.session.commit()
+    db.session.rollback()
+
+
+def test_a_dismissed_group_is_remembered_by_its_ids(app, accounts):
+    db.session.add(DismissedGroup(group_id="amani+baraka"))
+    db.session.commit()
+    assert db.session.get(DismissedGroup, "amani+baraka").dismissed_at is not None
+    db.session.add(DismissedGroup(group_id="amani+baraka"))
     with pytest.raises(IntegrityError):
         db.session.commit()
     db.session.rollback()

@@ -72,7 +72,7 @@ def test_trip_times_count_who_rides_each(client, office):
 def test_a_student_still_applying_rides_nothing(client, office):
     before = get(client, office, "/trip-times")
     student = on_route()[0]
-    student.stage = Stage.NEEDS_ROUTE  # taken off their route
+    student.take_off_route()
     db.session.commit()
     after = get(client, office, "/trip-times")
     assert sum(t["studentCount"] for t in after["trips"]) < sum(

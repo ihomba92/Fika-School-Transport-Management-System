@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react'
-import { ArrowLeft, Pencil, Phone } from 'lucide-react'
+import { ArrowLeft, MapPin, Pencil, Phone } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { PlanBadge } from '@/components/admin/plan-badge'
 import { RoutePicker } from '@/components/admin/route-picker'
 import { StudentFeeBadge } from '@/components/admin/student-fee-badge'
 import { StudentTodayCard } from '@/components/admin/student-today-card'
+import { TakeOffRouteButton } from '@/components/admin/take-off-route-button'
 import { Card } from '@/components/common/card'
 import { LoadError } from '@/components/common/load-error'
 import { PageLoading } from '@/components/common/page-loading'
@@ -51,9 +52,11 @@ export function AdminStudentProfilePage() {
         />
         <div className="flex flex-col gap-2">
           <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-            {student.stage === 'needs-route'
-              ? 'Student · accepted, needs a route'
-              : 'Student'}
+            {student.stage !== 'needs-route'
+              ? 'Student'
+              : student.joinedOn
+                ? 'Student · taken off their route, waiting for one'
+                : 'Student · accepted, needs a route'}
           </p>
           <h1 className="font-heading text-3xl font-extrabold tracking-tight">
             {student.name}
@@ -73,27 +76,6 @@ export function AdminStudentProfilePage() {
             student={student}
             onSaved={profile.reload}
           />
-          <Card className="flex flex-col gap-3 p-6">
-            <h2 className="font-heading text-lg font-bold">Stops</h2>
-            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Detail
-                label="Pickup point"
-                value={
-                  PLANS[student.plan].hasMorning
-                    ? student.pickup?.address
-                    : 'Not on this plan'
-                }
-              />
-              <Detail
-                label="Drop-off point"
-                value={
-                  PLANS[student.plan].hasEvening
-                    ? (student.dropoff?.address ?? 'Same as pickup')
-                    : 'Not on this plan'
-                }
-              />
-            </dl>
-          </Card>
         </div>
 
         <aside className="flex flex-col gap-6">
@@ -174,15 +156,25 @@ function FeesCard({ student }) {
   )
 }
 
-
 const RUNS = [
-  ['morning', 'Pickup'],
-  ['evening', 'Drop-off'],
+  ['morning', 'Pickup', 'Pickup point'],
+  ['evening', 'Drop-off', 'Drop-off point'],
 ]
 
-// The student's route for each run. It was chosen when the office accepted
-// them (decided 6 Dec 2026), so this shows it, with Change route to edit.
-// A student taken off a route later has none: the chooser opens at once.
+// Where the child gets on or off on a run: the place the parent set. A
+// child without a separate drop-off place gets off where they get on.
+function placeOf(student, run) {
+  return run === 'evening'
+    ? (student.dropoff ?? student.pickup)
+    : student.pickup
+}
+
+// The student's runs: for each run in their plan, where they get on or off,
+// the route and the bus. Only the runs of the plan are shown, so a child
+// with only the evening sees only the drop-off. The route was chosen when
+// the office accepted them (decided 6 Dec 2026), so this shows it, with
+// Change route to edit. A student taken off a route later has none: the
+// chooser opens at once.
 function RouteCard({ student, onSaved }) {
   const plan = PLANS[student.plan]
   const runs = RUNS.filter(([run]) =>
@@ -190,32 +182,43 @@ function RouteCard({ student, onSaved }) {
   )
   const hasRoute = runs.some(([run]) => student[`${run}Route`])
   const [isEditing, setIsEditing] = useState(!hasRoute)
+  // Taken off their route: straight to the choice of a new one.
+  const showPicker = isEditing || !hasRoute
   const firstName = student.name.split(' ')[0]
 
   return (
     <Card className="flex flex-col gap-5 p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h2 className="font-heading text-lg font-bold">Route</h2>
+          <h2 className="font-heading text-lg font-bold">
+            {runs.length === 1
+              ? `${runs[0][1]} and route`
+              : 'Pickup, drop-off and route'}
+          </h2>
           <p className="text-sm text-muted-foreground">
-            {isEditing
+            {showPicker
               ? 'Routes passing nearest the pin come first. The bus is the one the Schedule has on that route each shift.'
               : 'The bus is the one the Schedule has on the route each shift.'}
           </p>
         </div>
-        {hasRoute && !isEditing && (
-          <button
-            type="button"
-            onClick={() => setIsEditing(true)}
-            className="flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-muted"
-          >
-            <Pencil className="size-4" aria-hidden="true" />
-            Change route
-          </button>
+        {hasRoute && !showPicker && (
+          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold hover:bg-muted"
+            >
+              <Pencil className="size-4" aria-hidden="true" />
+              Change route
+            </button>
+            {student.stage === 'on-route' && (
+              <TakeOffRouteButton student={student} onTakenOff={onSaved} />
+            )}
+          </div>
         )}
       </div>
 
-      {isEditing ? (
+      {showPicker ? (
         <div className="flex flex-col gap-3">
           <RoutePicker
             studentId={student.id}
@@ -235,15 +238,28 @@ function RouteCard({ student, onSaved }) {
         </div>
       ) : (
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {runs.map(([run, label]) => {
+          {runs.map(([run, label, pointLabel]) => {
             const route = student[`${run}Route`]
             const bus = student[`${run}Bus`]
             const trip = student[`${run}Trip`]
+            const place = placeOf(student, run)
             return (
               <div key={run} className="flex flex-col gap-1">
                 <dt className="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                   {label}
                 </dt>
+                <dd className="flex gap-2 text-sm">
+                  <MapPin
+                    className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <span className="text-muted-foreground">
+                      {pointLabel}:{' '}
+                    </span>
+                    {place?.address ?? 'Not set'}
+                  </span>
+                </dd>
                 <dd className="font-semibold">{route?.name ?? 'No route'}</dd>
                 <dd className="text-sm text-muted-foreground">
                   {trip ? `${trip.name}, ${trip.time}` : 'No trip time yet'}

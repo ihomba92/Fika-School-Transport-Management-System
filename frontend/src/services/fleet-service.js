@@ -80,13 +80,10 @@ export async function getWaitingGroups() {
   return api.get('/admin/placements')
 }
 
-export async function approveGroup(studentIds, { routeId, busId, stopId }) {
-  return api.post('/admin/placements/approve', {
-    studentIds,
-    routeId,
-    busId,
-    stopId,
-  })
+// The whole group onto one route: the Schedule decides the bus and each
+// child's pins their stops (decided 7 Dec 2026).
+export async function approveGroup(studentIds, routeId) {
+  return api.post('/admin/placements/approve', { studentIds, routeId })
 }
 
 export async function dismissGroup(groupId) {

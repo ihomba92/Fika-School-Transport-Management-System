@@ -32,6 +32,11 @@ export async function assignStudent(studentId, choice) {
   return api.put(`/admin/students/${segment(studentId)}/assignment`, choice)
 }
 
+// Off both runs' routes; they wait on Students and in a group on Routes.
+export async function takeOffRoute(studentId) {
+  return api.post(`/admin/students/${segment(studentId)}/take-off-route`)
+}
+
 export async function markStudentPresent(studentId) {
   return api.post(`/admin/students/${segment(studentId)}/present`)
 }

@@ -188,6 +188,22 @@ describe('admin', () => {
       '/admin/reports/{month}',
     )
   })
+
+  // Last: it changes who rides, then puts them back on their own route.
+  test('waiting for a route', async () => {
+    const { admin, fleet } = services
+    const neighbours = ['bus-01-st1', 'bus-01-st2', 'bus-01-st3']
+    for (const id of neighbours) await admin.takeOffRoute(id)
+    const waiting = await fleet.getWaitingGroups()
+    expectShape(waiting, '/admin/placements')
+    expect(waiting.groups.map((g) => g.id)).toEqual([neighbours.join('+')])
+    const [group] = waiting.groups
+    expectShape(
+      await fleet.approveGroup(neighbours, group.options[0].route.id),
+      '/admin/placements/approve',
+      'post',
+    )
+  })
 })
 
 // The contract must be valid YAML with every service function in it.

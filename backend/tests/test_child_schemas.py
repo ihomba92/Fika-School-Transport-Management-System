@@ -10,12 +10,14 @@ from test_photos import upload
 from app.errors import _first_messages
 from app.models.students import PlaceKind, Plan
 from app.students.schemas import (
+    ApproveGroupSchema,
     AssignmentSchema,
     ChildSchema,
     DeclineSchema,
     NewChildSchema,
     StudentFiltersSchema,
     check_runs,
+    group_id_ok,
 )
 
 home = {
@@ -230,3 +232,54 @@ def test_each_run_of_the_plan_needs_a_route():
 def test_a_run_outside_the_plan_is_ignored():
     chosen = {"morning": "route-kilimani", "evening": "route-ruaka"}
     assert check_runs("morning", chosen) == {"morning": "route-kilimani", "evening": None}
+
+
+# ── Approving a waiting group (Modules 4 and 5, Part 3) ───────────────────
+
+
+def test_a_group_is_its_students_and_one_route():
+    body = {"studentIds": ["amani", "baraka"], "routeId": " route-kilimani "}
+    assert ApproveGroupSchema().load(body) == {
+        "studentIds": ["amani", "baraka"],
+        "routeId": "route-kilimani",
+    }
+
+
+@pytest.mark.parametrize(
+    ("body", "problem"),
+    [
+        ({"routeId": "route-kilimani"}, {"studentIds": "Choose at least one student."}),
+        ({"studentIds": [], "routeId": "route-kilimani"},
+         {"studentIds": "Choose at least one student."}),
+        ({"studentIds": ["amani", "amani"], "routeId": "route-kilimani"},
+         {"studentIds": "Each student can be placed once."}),
+        ({"studentIds": [f"c{i}" for i in range(201)], "routeId": "route-kilimani"},
+         {"studentIds": "Place 200 students or fewer at a time."}),
+        ({"studentIds": "amani", "routeId": "route-kilimani"},
+         {"studentIds": "Choose students from the list."}),
+        ({"studentIds": ["amani"]}, {"routeId": "Choose a route."}),
+        ({"studentIds": ["amani"], "routeId": "  "}, {"routeId": "Choose a route from the list."}),
+        ({"studentIds": ["amani"], "routeId": "r" * 41},
+         {"routeId": "Choose a route from the list."}),
+    ],
+)  # fmt: skip
+def test_a_group_the_screen_never_sends_is_refused(body, problem):
+    assert problems(body, ApproveGroupSchema) == problem
+
+
+def test_the_old_bus_and_stop_are_ignored():
+    # Before 7 Dec the screen sent a bus and a stop; the route decides both now.
+    body = {"studentIds": ["amani"], "routeId": "route-kilimani", "busId": "bus-01",
+            "stopId": "stop-a"}  # fmt: skip
+    assert ApproveGroupSchema().load(body) == {"studentIds": ["amani"], "routeId": "route-kilimani"}
+
+
+def test_a_dismissed_group_id_is_sorted_ids_joined_with_plus():
+    assert group_id_ok("amani+baraka")
+    assert group_id_ok("zuri")
+    assert not group_id_ok("")
+    assert not group_id_ok("baraka+amani")  # not sorted: no group the page showed
+    assert not group_id_ok("amani+amani")
+    assert not group_id_ok("amani++baraka")
+    assert not group_id_ok("x" * 41)
+    assert not group_id_ok("+".join(f"child-{i:05d}" for i in range(200)))  # over 2000

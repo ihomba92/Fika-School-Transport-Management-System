@@ -4,50 +4,89 @@ import {
   optionDetail,
   optionLabel,
   optionNotes,
+  seatLines,
 } from './waiting-group-text'
+
+const entry = (overrides) => ({
+  trip: { id: 'junior-am', name: 'Junior pickup', time: '06:00' },
+  stretch: 1,
+  bus: { id: 'bus-06', number: 'Bus 06', seats: 33 },
+  free: 7,
+  needs: 2,
+  ...overrides,
+})
 
 const option = (overrides) => ({
   route: { id: 'ruaka', name: 'Ruaka route' },
-  bus: { id: 'bus-06', number: 'Bus 06', seats: 33 },
-  stop: { id: 'r1', name: 'Stop 3 · Ruaka market' },
-  distanceKm: 0.4,
-  days: 5,
-  free: { morning: 7, evening: 7 },
-  seatsAfter: { morning: 29, evening: 29 },
+  metres: 400,
+  newStops: 0,
+  seats: [entry()],
   fits: true,
+  problem: null,
+  warning: null,
   ...overrides,
 })
 
 describe('optionLabel and optionDetail', () => {
-  it('names the bus and route, then the stop and free seats', () => {
-    expect(optionLabel(option())).toBe('Bus 06 · Ruaka route')
-    expect(optionLabel(option({ fits: false }))).toBe(
-      'Bus 06 · Ruaka route · not enough seats',
+  it('names the route, its new stops, and why it does not fit', () => {
+    expect(optionLabel(option())).toBe('Ruaka route · shares their stops')
+    expect(optionLabel(option({ newStops: 1 }))).toBe(
+      'Ruaka route · 1 new stop',
+    )
+    expect(
+      optionLabel(option({ newStops: 3, fits: false, problem: 'BUS_FULL' })),
+    ).toBe('Ruaka route · 3 new stops · not enough seats')
+    expect(optionLabel(option({ fits: false, problem: 'NO_BUS' }))).toBe(
+      'Ruaka route · shares their stops · no bus',
     )
     expect(optionDetail(option())).toBe(
-      'Stop: Ruaka market, 0.4 km from their homes · 7 seats free',
+      'Passes within 400 m of the farthest home.',
+    )
+    expect(optionDetail(option({ metres: 2100 }))).toBe(
+      'Passes within 2.1 km of the farthest home.',
     )
   })
 })
 
-describe('optionNotes', () => {
-  it('says nothing when the bus has room and the stop is close', () => {
-    expect(optionNotes(option())).toEqual([])
-  })
-
-  it('warns about a nearly full bus, a far stop and a part-week bus', () => {
+describe('seatLines', () => {
+  it('gives each trip time and stretch its bus and free seats', () => {
     expect(
-      optionNotes(
+      seatLines(
         option({
-          seatsAfter: { morning: 32, evening: 30 },
-          distanceKm: 2.1,
-          days: 2,
+          seats: [
+            entry(),
+            entry({
+              trip: { id: 'pm', name: 'Drop-off', time: '16:00' },
+              stretch: 2,
+              bus: null,
+              free: 0,
+            }),
+          ],
         }),
       ),
     ).toEqual([
-      'Bus 06 will be at 32 of 33 seats after this.',
-      'The nearest stop, Ruaka market, is 2.1 km from their homes. You may want to add a stop in Edit route.',
-      'Bus 06 is on the Ruaka route on 2 of 5 days this week.',
+      'Junior pickup, 06:00 · Bus 06 · 7 free, 2 joining',
+      'Drop-off, 16:00, stretch 2 · no bus in the Schedule · 2 joining',
+    ])
+  })
+})
+
+describe('optionNotes', () => {
+  it('says nothing when the bus has room and the route is close', () => {
+    expect(optionNotes(option())).toEqual([])
+  })
+
+  it('warns about a far home and a bus left nearly full', () => {
+    expect(
+      optionNotes(
+        option({
+          warning: "Zuri's pickup is 2.1 km from this route.",
+          seats: [entry({ free: 3, needs: 2 })],
+        }),
+      ),
+    ).toEqual([
+      "Zuri's pickup is 2.1 km from this route.",
+      'Bus 06 will be at 32 of 33 seats on the junior pickup after this.',
     ])
   })
 })
