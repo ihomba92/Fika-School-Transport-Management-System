@@ -544,7 +544,8 @@ def week_rows(week, trips, buses):
     }
     return [
         saved.get((day, trip["id"], bus.id))
-        or Shift(date=day, trip_id=trip["id"], bus_id=bus.id).to_dict()
+        # stretch is set here: a row never saved has no default from the database.
+        or Shift(date=day, trip_id=trip["id"], bus_id=bus.id, stretch=1).to_dict()
         for day in week
         for trip in trips
         for bus in buses

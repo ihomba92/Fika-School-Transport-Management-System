@@ -40,6 +40,7 @@ from app.students.routes import active_trips
 from app.students.rules import nairobi_day
 from app.students.schemas import AssignmentSchema, StudentFiltersSchema, check_runs
 from app.terms import not_billed
+from app.trips.attendance import absence_json, absence_on
 
 admin_only = role_required(Role.ADMIN)
 
@@ -221,8 +222,8 @@ def get_student(student_id):
         "student": student_json(student, trips, routes, buses, on_routes),
         "today": {
             "date": today.isoformat(),
-            # Module 6 (live trips) fills these in (decided 6 Dec 2026).
-            "absence": None,
+            # Today's absence (Module 6, Part 1); the ride comes in Part 2.
+            "absence": absence_json(absence_on(today, student.id)),
             "ride": None,
             "trips": {
                 run: trip_for(trips, run, student.grade) if run in runs else None
