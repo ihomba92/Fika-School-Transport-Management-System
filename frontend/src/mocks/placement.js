@@ -1,11 +1,12 @@
 import { PLANS } from '@/config/plans'
 import { sampleNow } from '@/data/sample-clock'
-import { toDateKey } from '@/lib/dates'
+import { addDays, toDateKey } from '@/lib/dates'
 import { distanceKm } from '@/lib/grouping'
 import { busStudents } from '@/lib/shifts'
 import { toClock, toMinutes } from '@/lib/trip-times'
 import {
   AdminServiceError,
+  currentTerm,
   findBus,
   findRoute,
   findStudent,
@@ -33,7 +34,9 @@ const homes = (route) => route.stops.filter((s) => s.id !== 'school')
 
 // A mock child has one place; the drop-off is the pickup unless set.
 function placeOf(student, run) {
-  return run === 'evening' ? (student.dropoff ?? student.pickup) : student.pickup
+  return run === 'evening'
+    ? (student.dropoff ?? student.pickup)
+    : student.pickup
 }
 
 function sharedStop(route, pin) {
@@ -99,7 +102,13 @@ function where(route, place) {
   if (shared) {
     const { stop, distance } = shared
     return {
-      stop: { shared: true, id: stop.id, name: stop.name, metres: distance, time: stop.time },
+      stop: {
+        shared: true,
+        id: stop.id,
+        name: stop.name,
+        metres: distance,
+        time: stop.time,
+      },
       stretch: stop.stretch ?? 1,
     }
   }
@@ -112,7 +121,9 @@ function where(route, place) {
       ? route.stops[0].time
       : toClock(
           toMinutes(route.stops[index - 1].time) +
-            Math.ceil(roadMinutes(metres(route.stops[index - 1].position, pin)) + 1),
+            Math.ceil(
+              roadMinutes(metres(route.stops[index - 1].position, pin)) + 1,
+            ),
         )
   return {
     stop: {
@@ -157,7 +168,8 @@ function option(student, run, trip, route) {
   const riders = bus ? ridersOn(bus, trip, student) : 0
   const problem = trip ? seatProblem(route, bus, riders, trip) : null
   const point = run === 'morning' ? 'pickup point' : 'drop-off point'
-  const km = distance >= 1000 ? `${(distance / 1000).toFixed(1)} km` : `${distance} m`
+  const km =
+    distance >= 1000 ? `${(distance / 1000).toFixed(1)} km` : `${distance} m`
   return {
     route: { id: route.id, name: route.name },
     stop: stop.shared ? stop : { ...stop, metres: distance },
@@ -217,7 +229,9 @@ function placeRun(student, run, route) {
     const later =
       found.index > 0
         ? Math.ceil(roadMinutes(added) + 1)
-        : Math.ceil(roadMinutes(metres(place.position, route.stops[0].position)) + 1)
+        : Math.ceil(
+            roadMinutes(metres(place.position, route.stops[0].position)) + 1,
+          )
     stopId = `${route.id}-${Math.random().toString(16).slice(2, 10)}`
     route.stops.forEach((stop, i) => {
       if (i >= found.index) stop.time = toClock(toMinutes(stop.time) + later)
@@ -283,4 +297,229 @@ export function assignRoutes(studentId, choice) {
   }
   student.stage = 'on-route'
   return withDetails(student)
+}
+
+// ── Waiting for a route (Modules 4 and 5, Part 3) ───────────────────────
+// The same rules as app/students/groups.py and waiting.py.
+
+function refused(status, code, message) {
+  const error = new AdminServiceError(message)
+  error.status = status
+  error.code = code
+  return error
+}
+
+function runsOf(student) {
+  const plan = PLANS[student.plan]
+  return ['morning', 'evening'].filter((run) =>
+    run === 'morning' ? plan.hasMorning : plan.hasEvening,
+  )
+}
+
+// A stop no child boards at any more goes.
+function removeIfUnused(routeId, stopId) {
+  if (!routeId || !stopId) return
+  const used = store.students.some(
+    (s) => s.pickup?.stopId === stopId || s.dropoff?.stopId === stopId,
+  )
+  const route = findRoute(routeId)
+  if (!used && route) route.stops = route.stops.filter((s) => s.id !== stopId)
+}
+
+// POST /admin/students/{id}/take-off-route: off both runs, pins kept.
+export function takeOffRoute(studentId) {
+  const student = findStudent(studentId)
+  if (student.stage !== 'on-route') {
+    throw refused(
+      409,
+      'NOT_ON_ROUTE',
+      `${student.name.split(' ')[0]} isn't on a route. Reload to see the latest.`,
+    )
+  }
+  for (const run of ['morning', 'evening']) {
+    const routeId = student[`${run}RouteId`]
+    const place = run === 'morning' ? student.pickup : student.dropoff
+    const stopId = place?.stopId
+    // An evening with no drop-off of its own shares the pickup's stop,
+    // cleared with the morning.
+    if (place) place.stopId = null
+    student[`${run}RouteId`] = null
+    student[`${run}BusId`] = null
+    removeIfUnused(routeId, stopId)
+  }
+  student.stage = 'needs-route' // joinedOn is kept: still on Students
+  // A sample child on a route since the term began has no joinedOn; give
+  // them one well before the first due date, so their fees don't move.
+  student.joinedOn ??= addDays(currentTerm().dueDates[0], -30)
+}
+
+// Each child in turn on a copy of the route: (stretch per run, new stops).
+function whereTheyGo(route, students) {
+  const copy = { ...route, stops: route.stops.map((s) => ({ ...s })) }
+  const stretchOf = {}
+  let added = 0
+  for (const student of students) {
+    for (const run of runsOf(student)) {
+      const found = where(copy, placeOf(student, run))
+      if (!found.stop.shared) {
+        copy.stops.splice(found.index, 0, {
+          id: `new-${added}`,
+          name: found.stop.name,
+          position: placeOf(student, run).position,
+          time: found.stop.time,
+          stretch: found.stretch,
+        })
+        added += 1
+      }
+      stretchOf[`${student.id}:${run}`] = found.stretch
+    }
+  }
+  return { stretchOf, added }
+}
+
+const distanceWords = (m) =>
+  m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`
+
+// The contract's GroupOption: how the whole group would go on `route`.
+export function groupOption(route, students, trips) {
+  const { stretchOf, added } = whereTheyGo(route, students)
+  const needs = new Map()
+  let noTrip = null
+  for (const student of students) {
+    const ridden = studentTrips(student)
+    for (const run of runsOf(student)) {
+      const trip = ridden[run]
+      if (!trip) {
+        noTrip ??= { student, run }
+        continue
+      }
+      const key = `${trip.id}:${stretchOf[`${student.id}:${run}`]}`
+      needs.set(key, (needs.get(key) ?? 0) + 1)
+    }
+  }
+  const order = trips.map((t) => t.id)
+  const seats = [...needs.entries()]
+    .map(([key, count]) => {
+      const [tripId, stretch] = key.split(':')
+      return { tripId, stretch: Number(stretch), count }
+    })
+    .sort(
+      (a, b) =>
+        order.indexOf(a.tripId) - order.indexOf(b.tripId) ||
+        a.stretch - b.stretch,
+    )
+    .map(({ tripId, stretch, count }) => {
+      const trip = trips.find((t) => t.id === tripId)
+      const bus = routeBus(route.id, stretch, tripId)
+      const riders = bus ? busStudents(store.students, bus.id, trip).length : 0
+      return {
+        trip: { id: trip.id, name: trip.name, time: trip.time },
+        stretch,
+        bus: bus ? { id: bus.id, number: bus.number, seats: bus.seats } : null,
+        free: bus ? Math.max(bus.seats - riders, 0) : 0,
+        needs: count,
+      }
+    })
+  let problem = noTrip ? 'NO_TRIP' : null
+  for (const entry of seats) {
+    if (problem) break
+    if (!entry.bus) problem = 'NO_BUS'
+    else if (entry.free < entry.needs) problem = 'BUS_FULL'
+  }
+  let far = null
+  for (const student of students) {
+    for (const run of runsOf(student)) {
+      const distance = nearestMetres(route, placeOf(student, run).position)
+      if (!far || distance > far.distance) far = { distance, student, run }
+    }
+  }
+  return {
+    route: { id: route.id, name: route.name },
+    metres: far?.distance ?? 0,
+    newStops: added,
+    seats,
+    fits: problem === null,
+    problem,
+    warning:
+      far && far.distance > FAR_METRES
+        ? `${far.student.name.split(' ')[0]}'s ${RUN_WORDS[far.run]} is ${distanceWords(far.distance)} from this route.`
+        : null,
+  }
+}
+
+function refusalOf(option, students) {
+  if (option.problem === 'NO_TRIP') {
+    for (const student of students) {
+      for (const run of runsOf(student)) {
+        if (!studentTrips(student)[run]) {
+          return refused(
+            409,
+            'NO_TRIP',
+            `No trip time covers ${student.grade} on the ${RUN_WORDS[run]} yet. Add one in Fleet first.`,
+          )
+        }
+      }
+    }
+  }
+  for (const entry of option.seats) {
+    const trip = entry.trip.name[0].toLowerCase() + entry.trip.name.slice(1)
+    const where =
+      entry.stretch > 1
+        ? `stretch ${entry.stretch} of the ${trip}`
+        : `the ${trip}`
+    if (!entry.bus) {
+      return refused(
+        409,
+        'NO_BUS',
+        `${option.route.name} has no bus on ${where}. Give it one in the Schedule first.`,
+      )
+    }
+    if (entry.free < entry.needs) {
+      const seats = entry.free === 1 ? 'free seat' : 'free seats'
+      return refused(
+        409,
+        'BUS_FULL',
+        `${entry.bus.number} has ${entry.free} ${seats} on ${where}, not ${entry.needs}.`,
+      )
+    }
+  }
+  return null
+}
+
+const byName = (a, b) =>
+  a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
+
+// POST /admin/placements/approve: the whole group on one route, or nobody.
+export function placeGroup(studentIds, routeId, trips) {
+  const route = findRoute(routeId)
+  if (!route) throw refused(404, 'NOT_FOUND', 'We could not find that route.')
+  const students = studentIds.map((id) =>
+    store.students.find((s) => s.id === id),
+  )
+  if (students.some((s) => s?.stage !== 'needs-route' || !s.joinedOn)) {
+    throw refused(
+      409,
+      'NOT_WAITING',
+      'Some of these students are no longer waiting for a route. Reload to see the latest.',
+    )
+  }
+  students.sort(byName)
+  const option = groupOption(route, students, trips)
+  const problem = option.problem && refusalOf(option, students)
+  if (problem) throw problem
+  const before = route.stops.length
+  for (const student of students) {
+    const ridden = studentTrips(student)
+    for (const run of runsOf(student)) {
+      const stretch = placeRun(student, run, route)
+      student[`${run}BusId`] =
+        routeBus(route.id, stretch, ridden[run].id)?.id ?? null
+    }
+    student.stage = 'on-route' // joinedOn is kept
+  }
+  return {
+    route: { id: route.id, name: route.name },
+    placed: students.length,
+    newStops: route.stops.length - before,
+  }
 }

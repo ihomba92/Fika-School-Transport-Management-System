@@ -248,6 +248,12 @@ export async function assignStudent(studentId, choice) {
   return placement.assignRoutes(studentId, choice)
 }
 
+// Off their route, both runs; their pins stay (Modules 4 and 5, Part 3).
+export async function takeOffRoute(studentId) {
+  await simulateNetwork()
+  placement.takeOffRoute(studentId)
+}
+
 // The office marks a student present for the rest of today, after an
 // absence at pickup (a parent drove them in) or at boarding (they were
 // found). The driver's drop-off expects them again.

@@ -251,3 +251,57 @@ def check_runs(plan, choice):
     if missing:
         raise ValidationError(missing)
     return {run: choice[run] if run in runs else None for run in ("morning", "evening")}
+
+
+# ── Waiting for a route (Modules 4 and 5, Part 3) ─────────────────────────
+
+MAX_GROUP = 200
+ID_LENGTH = 40
+GROUP_ID_LENGTH = 2000
+
+
+def _student_ids(value):
+    if not value:
+        raise ValidationError("Choose at least one student.")
+    if len(value) > MAX_GROUP:
+        raise ValidationError(f"Place {MAX_GROUP} students or fewer at a time.")
+    if len(set(value)) != len(value):
+        raise ValidationError("Each student can be placed once.")
+
+
+class ApproveGroupSchema(StrictSchema):
+    """POST /admin/placements/approve: a whole group onto one route. The
+    route decides the bus and each child's own pins their stops (decided 7
+    Dec 2026): a busId or stopId from an older screen is ignored."""
+
+    studentIds = fields.List(
+        fields.String(
+            validate=validate.Length(min=1, max=ID_LENGTH),
+            error_messages={"invalid": "Choose students from the list."},
+        ),
+        required=True,
+        validate=_student_ids,
+        error_messages={
+            "required": "Choose at least one student.",
+            "null": "Choose at least one student.",
+            "invalid": "Choose students from the list.",
+        },
+    )
+    routeId = fields.String(
+        required=True,
+        validate=validate.Length(min=1, max=ID_LENGTH, error="Choose a route from the list."),
+        error_messages={
+            "required": "Choose a route.",
+            "null": "Choose a route.",
+            "invalid": "Choose a route from the list.",
+        },
+    )
+
+
+def group_id_ok(group_id):
+    """A dismissed group's id from the path: student ids joined with "+",
+    short enough to store. Anything else is no group the page showed."""
+    if not group_id or len(group_id) > GROUP_ID_LENGTH:
+        return False
+    parts = group_id.split("+")
+    return all(0 < len(p) <= ID_LENGTH for p in parts) and parts == sorted(set(parts))

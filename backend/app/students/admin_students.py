@@ -66,7 +66,7 @@ def student_json(student, trips, routes, buses, on_routes):
 
     pickup = student.place(PlaceKind.PICKUP)
     dropoff = student.place(PlaceKind.DROPOFF)
-    return {
+    found = {
         "id": student.id,
         "name": student.name,
         "grade": student.grade,
@@ -94,6 +94,11 @@ def student_json(student, trips, routes, buses, on_routes):
         "fees": not_billed(),
         "isFlagged": False,
     }
+    # The day they first went on a route: a student waiting with one was
+    # taken off their route, not newly accepted (Modules 4 and 5, Part 3).
+    if student.joined_at is not None:
+        found["joinedOn"] = nairobi_day(student.joined_at)
+    return found
 
 
 def nairobi_today():
@@ -291,12 +296,14 @@ def assign_student(student_id):
             raise ApiError(409, refused.code, refused.message) from None
 
     first_time = student.joined_at is None
+    # On a route first, so no row is ever written with a route but not on
+    # one (the check route_only_when_on_route): placing a run can flush.
+    student.place_on_route(now())
     for run in ("morning", "evening"):
         if run in routes:
             place_run(student, run, routes[run])
         else:
             leave_run(student, run)
-    student.place_on_route(now())
     db.session.commit()
     # Module 8 tells the parent; until then it is a log line.
     log.info(

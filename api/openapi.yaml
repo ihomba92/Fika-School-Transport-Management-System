@@ -1217,6 +1217,29 @@ paths:
           description: '`VALIDATION`: "Choose a route for the pickup." (or drop-off) for a run in the plan.'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
+  /admin/students/{studentId}/take-off-route:
+    parameters: [ { $ref: '#/components/parameters/StudentId' } ]
+    post:
+      tags: [Admin · Today]
+      operationId: takeOffRoute
+      summary: Take a student off their route
+      description: |
+        The student leaves both runs' routes and waits for a route again
+        (`needs-route`). They stay on Students (`joinedOn` is kept) and
+        their pins are kept, so the Routes page's "Waiting for a route"
+        box can group them and the office can place them later. A stop no
+        child uses any more is removed. Module 8 will do the same for
+        unpaid fees. The parent is told.
+      responses:
+        '204': { description: Taken off. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404':
+          description: '"We could not find that student."'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '409':
+          description: '`NOT_ON_ROUTE`: "Amani isn''t on a route. Reload to see the latest."'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
   /admin/students/{studentId}/present:
     parameters: [ { $ref: '#/components/parameters/StudentId' } ]
     post:
@@ -1684,8 +1707,15 @@ paths:
     get:
       tags: [Admin · Fleet]
       operationId: getWaitingGroups
-      summary: Accepted students who need a route, grouped by where they live
-      description: Each group with the ways it could be placed (route, bus and nearest stop), best first. Rules in `lib/grouping.js`.
+      summary: Students taken off a route, grouped by where they live
+      description: |
+        Only students taken off a route later (`needs-route` with a
+        `joinedOn`); a new acceptance is placed on its own card on New
+        applications. A student joins a group when their pickup pin (or
+        drop-off pin, on an evening-only plan) is within 1.5 km of anyone
+        in it, the rule in `lib/grouping.js`. Each group comes with every
+        route it could go on, best first. Dismissed groups are left out
+        until the group changes.
       responses:
         '200':
           description: The groups.
@@ -1698,24 +1728,31 @@ paths:
     post:
       tags: [Admin · Fleet]
       operationId: approveGroup
-      summary: Place a group on a route, a bus and a stop
+      summary: Put a whole group on one route
       description: |
-        All together or not at all: seats are checked for the whole group
-        on each trip time first. Each student gets the route and bus for
-        the runs in their plan and the stop for pickup, becomes `on-route`
-        and starts paying from today. Parents are told.
+        All together or not at all. Each student gets the route for the
+        runs in their plan, never a bus (decided 7 Dec 2026), and their
+        own pins become stops as on the student's page: a stop within
+        100 m is shared, otherwise a new stop goes where it adds the
+        least distance. The bus is the one the Schedule has on that route
+        and stretch; seats are checked for the whole group on every trip
+        time first. Students go back to `on-route`; `joinedOn` is kept.
+        Parents are told.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [studentIds, routeId, busId, stopId]
+              required: [studentIds, routeId]
               properties:
-                studentIds: { type: array, minItems: 1, items: { type: string } }
+                studentIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  uniqueItems: true
+                  items: { type: string }
                 routeId: { type: string }
-                busId: { type: string }
-                stopId: { type: string }
       responses:
         '200':
           description: Where they were placed.
@@ -1723,34 +1760,46 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [route, bus]
+                required: [route, placed, newStops]
                 properties:
                   route: { $ref: '#/components/schemas/RouteRef' }
-                  bus: { $ref: '#/components/schemas/Bus' }
+                  placed: { type: integer, description: Students placed. }
+                  newStops: { type: integer, description: Stops added to the route for them. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
         '404':
-          description: '"We could not find that route, bus or stop."'
+          description: '"We could not find that route."'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         '409':
           description: |
-            - `ALREADY_PLACED`: "Some of these students already have a bus. Reload to see the latest."
+            Nobody is placed.
+            - `NOT_WAITING`: "Some of these students are no longer waiting for a route. Reload to see the latest."
+            - `NO_BUS`: "Kilimani route has no bus on the junior pickup. Give it one in the Schedule first."
             - `BUS_FULL`: "Bus 03 has 2 free seats on the junior pickup, not 4."
+            - `NO_TRIP`: "No trip time covers Grade 9 on the drop-off yet. Add one in Fleet first."
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '422': { $ref: '#/components/responses/Validation' }
 
   /admin/placements/{groupId}/dismiss:
     post:
       tags: [Admin · Fleet]
       operationId: dismissGroup
-      summary: Hide a group's suggestion
-      description: The students still need a route. The server remembers the dismissal until the group changes.
+      summary: Hide a group
+      description: |
+        The students still need a route; they stay on Students as waiting.
+        The server remembers the group id, so the group is hidden until
+        someone joins or leaves it (its id changes).
       parameters:
         - name: groupId
           in: path
           required: true
           description: The group's student ids, sorted and joined with `+`.
-          schema: { type: string }
+          schema: { type: string, maxLength: 2000 }
       responses:
         '204': { description: Dismissed. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404':
+          description: '"We could not find that group. Reload to see the latest." when the id is not one the page could show.'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
   # ── Admin · Payments ──────────────────────────────────────────────────
   /admin/payments/overview:
@@ -3228,7 +3277,7 @@ components:
             required: [id, area, students, spreadKm, needs, canFillBus, options]
             properties:
               id: { type: string, description: "The students' ids, sorted, joined with `+`." }
-              area: { type: string, examples: [Kileleshwa] }
+              area: { type: string, description: The area most of their pins are in., examples: [Kileleshwa] }
               students:
                 type: array
                 items:
@@ -3239,33 +3288,66 @@ components:
                     name: { type: string }
                     grade: { $ref: '#/components/schemas/Grade' }
                     plan: { $ref: '#/components/schemas/Plan' }
-              spreadKm: { type: number }
+              spreadKm: { type: number, description: The farthest two pins in the group are apart. }
               needs: { $ref: '#/components/schemas/BusLoad' }
-              canFillBus: { type: boolean, description: Big enough for a bus of their own. }
+              canFillBus: { type: boolean, description: 15 or more, enough for a bus of their own. }
               options:
                 type: array
-                description: Best first.
-                items:
-                  type: object
-                  required: [route, bus, stop, distanceKm, days, free, seatsAfter, fits]
-                  properties:
-                    route: { $ref: '#/components/schemas/RouteRef' }
-                    bus:
-                      type: object
-                      required: [id, number, seats]
-                      properties:
-                        id: { type: string }
-                        number: { type: string }
-                        seats: { type: integer }
-                    stop: { $ref: '#/components/schemas/RouteRef' }
-                    distanceKm: { type: number }
-                    days: { type: integer, description: Days this week the bus is on the route. }
-                    free: { $ref: '#/components/schemas/BusLoad' }
-                    seatsAfter: { $ref: '#/components/schemas/BusLoad' }
-                    fits: { type: boolean }
-        waitingCount: { type: integer }
-        dismissedCount: { type: integer }
+                description: Every route, those that fit first, then nearest first.
+                items: { $ref: '#/components/schemas/GroupOption' }
+        waitingCount: { type: integer, description: Every student waiting, dismissed groups included. }
+        dismissedCount: { type: integer, description: Groups hidden. }
         trips: { type: array, items: { $ref: '#/components/schemas/TripTime' } }
+    GroupOption:
+      type: object
+      required: [route, metres, newStops, seats, fits, problem, warning]
+      properties:
+        route: { $ref: '#/components/schemas/RouteRef' }
+        metres:
+          type: integer
+          description: How far the route passes from the group's farthest pin.
+        newStops:
+          type: integer
+          description: Stops the route would gain; the rest share a stop within 100 m.
+        seats:
+          type: array
+          description: |
+            One entry for each trip time and stretch the group would ride,
+            in trip time order: the bus the Schedule has there today and
+            its free seats.
+          items:
+            type: object
+            required: [trip, stretch, bus, free, needs]
+            properties:
+              trip:
+                type: object
+                required: [id, name, time]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  time: { $ref: '#/components/schemas/Clock' }
+              stretch: { type: integer, minimum: 1 }
+              bus:
+                oneOf:
+                  - type: 'null'
+                  - type: object
+                    required: [id, number, seats]
+                    properties:
+                      id: { type: string }
+                      number: { type: string }
+                      seats: { type: integer }
+              free: { type: integer, description: Seats left before the group; 0 without a bus. }
+              needs: { type: integer, description: Students from the group on that bus. }
+        fits: { type: boolean, description: Every entry in `seats` has a bus with room for its students. }
+        problem:
+          description: Why it doesn't fit, from the first entry that fails; approving would be refused.
+          oneOf:
+            - type: 'null'
+            - type: string
+              enum: [NO_BUS, BUS_FULL, NO_TRIP]
+        warning:
+          description: '"Baraka''s pickup is 2.1 km from this route." when a pin is more than 1.5 km from it.'
+          type: [string, 'null']
 
     # ── Admin · Payments and reports ──────────────────────────────────────
     PaymentsOverview:

@@ -154,6 +154,12 @@ route(
   'admin',
   ({ params, body }) => admin.assignStudent(params.studentId, body),
 )
+route(
+  'POST',
+  '/admin/students/{studentId}/take-off-route',
+  'admin',
+  ({ params }) => admin.takeOffRoute(params.studentId),
+)
 route('POST', '/admin/students/{studentId}/present', 'admin', ({ params }) =>
   admin.markStudentPresent(params.studentId),
 )
@@ -213,10 +219,9 @@ route('PUT', '/admin/routes/{routeId}', 'admin', ({ params, body }) =>
   fleet.saveRoute(params.routeId, body),
 )
 route('GET', '/admin/placements', 'admin', () => fleet.getWaitingGroups())
-route('POST', '/admin/placements/approve', 'admin', ({ body }) => {
-  const { studentIds, ...place } = body
-  return fleet.approveGroup(studentIds, place)
-})
+route('POST', '/admin/placements/approve', 'admin', ({ body }) =>
+  fleet.approveGroup(body.studentIds, body.routeId),
+)
 route('POST', '/admin/placements/{groupId}/dismiss', 'admin', ({ params }) =>
   fleet.dismissGroup(params.groupId),
 )

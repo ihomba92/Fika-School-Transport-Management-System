@@ -49,6 +49,10 @@ class NotAccepted(Exception):
     """Only an accepted student can be put on a route."""
 
 
+class NotOnRoute(Exception):
+    """Only a student on a route can be taken off it."""
+
+
 class PlaceKind(str, enum.Enum):
     PICKUP = "pickup"  # where the morning run picks the child up
     DROPOFF = "dropoff"  # where the evening run drops them off
@@ -78,6 +82,12 @@ class Student(db.Model):
         CheckConstraint(
             "joined_at IS NULL OR stage IN ('needs-route', 'on-route')",
             name="joined_only_when_accepted",
+        ),
+        # A student waiting for a route has none: a new acceptance, or one
+        # taken off their route (Modules 4 and 5, Part 3).
+        CheckConstraint(
+            "stage = 'on-route' OR (morning_route_id IS NULL AND evening_route_id IS NULL)",
+            name="route_only_when_on_route",
         ),
     )
 
@@ -177,10 +187,45 @@ class Student(db.Model):
         if self.joined_at is None:
             self.joined_at = at
 
+    # ── Off a route and back (Modules 4 and 5, Part 3) ───────────────────
+    # on-route ──take off──▶ needs-route (joined kept) ──approve a group──▶ on-route
+
+    @property
+    def waits_again(self):
+        """Taken off a route: on Students as waiting, and in a group on the
+        Routes page, not on New applications."""
+        return self.stage == Stage.NEEDS_ROUTE and self.joined_at is not None
+
+    def take_off_route(self):
+        """The office (or, in Module 8, unpaid fees) takes them off their
+        route. Their pins stay, so they can be grouped and placed again; the
+        caller clears the routes and any stop left unused first
+        (app/students/placing.py, leave_run)."""
+        if self.stage != Stage.ON_ROUTE:
+            raise NotOnRoute(self.id)
+        self.morning_route_id = self.evening_route_id = None
+        self.stage = Stage.NEEDS_ROUTE
+
     def _undecide(self):
         self.stage = Stage.APPLIED
         self.decline_reason = None
         self.decided_at = None
+
+
+class DismissedGroup(db.Model):
+    """A Routes page suggestion the office dismissed. The id is the group's
+    student ids, sorted and joined with "+", so a group that gains or loses
+    a child has a new id and shows again."""
+
+    __tablename__ = "dismissed_groups"
+
+    group_id: Mapped[str] = mapped_column(String(2000), primary_key=True)
+    dismissed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    dismissed_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
 
 
 class Place(db.Model):

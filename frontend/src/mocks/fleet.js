@@ -1,9 +1,8 @@
-import { PLANS } from '@/config/plans'
 import { sampleNow } from '@/data/sample-clock'
 import { SCHOOL_LOCATION } from '@/data/sample-transport'
 import { toDateKey } from '@/lib/dates'
 import { nextBusNumber, samePlate } from '@/lib/fleet'
-import { OWN_BUS_SIZE, groupByArea, placementOptions } from '@/lib/grouping'
+import { OWN_BUS_SIZE, groupByArea } from '@/lib/grouping'
 import { freeBusSuggestion, routeFit } from '@/lib/route-fit'
 import { mapTimes } from '@/lib/stop-order'
 import {
@@ -34,6 +33,7 @@ import {
   studentTrips,
 } from './admin-store'
 import { simulateNetwork } from './mock-network'
+import { groupOption, placeGroup } from './placement'
 
 // Stand-in for the Flask API's buses, drivers, routes and schedule (FR-3.1,
 // FR-3.8 to FR-3.11). Buses, drivers and routes are separate lists; the
@@ -497,50 +497,32 @@ export async function saveRoute(routeId, values) {
   return route
 }
 
-// ── Accepted students who need a route ───────────────────────────────────
+// ── Waiting for a route (Modules 4 and 5, Part 3) ───────────────────────
 
-// Groups the admin dismissed; they stay waiting, with no suggestion, until
-// the page is reloaded (the real API stores this).
+// Groups the admin dismissed: hidden until a child joins or leaves (the id
+// changes). The real API stores them; here they last until a reload.
 const dismissedGroups = new Set()
 
-// The buses the schedule puts on a route this week, with their students per
-// trip time and on how many days each is on it.
-function busesOnRouteThisWeek(routeId) {
-  const week = schoolWeek(toDateKey(sampleNow()))
-  const onRoute = store.shifts.filter(
-    (row) => week.includes(row.date) && row.routeId === routeId,
-  )
-  const busIds = new Set(onRoute.map((row) => row.busId))
-  return [...busIds].map((busId) => ({
-    ...findBus(busId),
-    load: busLoad(busId),
-    days: new Set(
-      onRoute.filter((row) => row.busId === busId).map((row) => row.date),
-    ).size,
-  }))
+// "Kileleshwa Rd, Nairobi" → "Kileleshwa Rd": the part after the street, or
+// the street when there is nothing else (app/students/groups.py, area_of).
+function areaOf(address) {
+  const parts = (address ?? '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean)
+  if (parts.length >= 2 && parts[1].toLowerCase() !== 'nairobi') return parts[1]
+  return parts[0] ?? 'Nairobi'
 }
 
-// How many of `students` ride each trip time: { tripId: count }.
-function tripNeeds(students) {
-  const needs = {}
-  for (const student of students) {
-    for (const trip of Object.values(studentTrips(student))) {
-      if (trip) needs[trip.id] = (needs[trip.id] ?? 0) + 1
-    }
-  }
-  return needs
-}
-
-// "Kileleshwa, Nairobi" → "Kileleshwa", the name most of the group shares.
 function areaName(students) {
-  const names = students.map((s) => s.pickup.address.split(',')[0].trim())
-  return names
-    .toSorted(
-      (a, b) =>
-        names.filter((n) => n === b).length -
-        names.filter((n) => n === a).length,
-    )
-    .at(0)
+  const counts = new Map()
+  for (const s of students) {
+    const area = areaOf(s.pickup.address)
+    counts.set(area, (counts.get(area) ?? 0) + 1)
+  }
+  return [...counts.entries()].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  )[0][0]
 }
 
 const groupId = (students) =>
@@ -549,91 +531,78 @@ const groupId = (students) =>
     .toSorted()
     .join('+')
 
-// FR-3.3, FR-3.4: accepted students who need a route, grouped by where
-// they live, each group with the ways it could be placed (route, bus and
-// nearest stop), best first. Seats are counted per trip time.
+const byName = (a, b) =>
+  a.name.localeCompare(b.name) || a.id.localeCompare(b.id)
+
+// How many of `students` ride each trip time: { tripId: count }, 0 for the rest.
+function tripNeeds(students) {
+  const needs = Object.fromEntries(allTrips().map((t) => [t.id, 0]))
+  for (const student of students) {
+    for (const trip of Object.values(studentTrips(student))) {
+      if (trip) needs[trip.id] += 1
+    }
+  }
+  return needs
+}
+
+// Students taken off a route, grouped by where they live (1.5 km), each
+// group with every route it could go on: those it fits on first, then the
+// nearest (app/students/waiting.py).
 export async function getWaitingGroups() {
   await simulateNetwork(250)
+  const trips = allTrips()
   const waiting = store.students.filter(
     // Only students taken off a route later: a new acceptance is placed on
     // its own card on New applications (decided 6 Dec 2026).
     (s) => s.stage === 'needs-route' && s.joinedOn && s.pickup?.position,
   )
-  const groups = groupByArea(waiting).map((group) => {
-    const needs = tripNeeds(group.students)
-    return {
-      id: groupId(group.students),
-      area: areaName(group.students),
-      students: group.students.map(({ id, name, grade, plan }) => ({
-        id,
-        name,
-        grade,
-        plan,
-      })),
-      spreadKm: group.spreadKm,
-      needs,
-      // Big enough to fill a bus of their own (FR-3.3).
-      canFillBus: group.students.length >= OWN_BUS_SIZE,
-      options: placementOptions(
-        group,
-        store.routes,
-        busesOnRouteThisWeek,
-        needs,
-      ),
-    }
-  })
+  const groups = groupByArea(waiting)
+    .map((group) => {
+      const students = group.students.toSorted(byName)
+      return {
+        id: groupId(students),
+        area: areaName(students),
+        students: students.map(({ id, name, grade, plan }) => ({
+          id,
+          name,
+          grade,
+          plan,
+        })),
+        spreadKm: Math.round(group.spreadKm * 10) / 10,
+        needs: tripNeeds(students),
+        canFillBus: students.length >= OWN_BUS_SIZE,
+        options: store.routes
+          .map((route) => groupOption(route, students, trips))
+          .sort(
+            (a, b) =>
+              Number(b.fits) - Number(a.fits) ||
+              a.metres - b.metres ||
+              a.route.name.localeCompare(b.route.name),
+          ),
+      }
+    })
+    .sort(
+      (a, b) =>
+        b.students.length - a.students.length ||
+        a.area.localeCompare(b.area) ||
+        a.id.localeCompare(b.id),
+    )
   const shown = groups.filter((group) => !dismissedGroups.has(group.id))
   return {
     groups: shown,
     waitingCount: waiting.length,
     dismissedCount: groups.length - shown.length,
-    trips: allTrips(),
+    trips,
   }
 }
 
-// FR-3.6: the admin approves a group's placement (the suggested one, or
-// another they chose): each student gets the route and bus for the runs in
-// their plan, and the stop for pickup. Seats are checked for the whole
-// group first, so it is placed all together or not at all.
-export async function approveGroup(studentIds, { routeId, busId, stopId }) {
+// The whole group onto one route, or nobody (placement.js, placeGroup).
+export async function approveGroup(studentIds, routeId) {
   await simulateNetwork()
-  const route = findRoute(routeId)
-  const bus = findBus(busId)
-  if (!route || !bus || !route.stops.some((stop) => stop.id === stopId)) {
-    throw new AdminServiceError('We could not find that route, bus or stop.')
-  }
-  const students = studentIds.map((id) =>
-    store.students.find((s) => s.id === id),
-  )
-  if (students.some((s) => s?.stage !== 'needs-route')) {
-    throw new AdminServiceError(
-      'Some of these students already have a bus. Reload to see the latest.',
-    )
-  }
-  const load = busLoad(bus.id)
-  for (const [tripId, joining] of Object.entries(tripNeeds(students))) {
-    const free = bus.seats - (load[tripId] ?? 0)
-    if (joining > free) {
-      throw new AdminServiceError(
-        `${bus.number} has ${free} free seats on the ${findTrip(tripId).name.toLowerCase()}, not ${joining}.`,
-      )
-    }
-  }
-  for (const student of students) {
-    const plan = PLANS[student.plan]
-    student.morningRouteId = plan.hasMorning ? route.id : null
-    student.morningBusId = plan.hasMorning ? bus.id : null
-    student.eveningRouteId = plan.hasEvening ? route.id : null
-    student.eveningBusId = plan.hasEvening ? bus.id : null
-    student.pickup = { ...student.pickup, stopId }
-    student.stage = 'on-route'
-    // Fees start now, with 7 days for anything already due.
-    student.joinedOn = toDateKey(sampleNow())
-  }
-  return { route: { id: route.id, name: route.name }, bus }
+  return placeGroup(studentIds, routeId, allTrips())
 }
 
-// FR-3.6: the admin rejects a suggestion. The students still need a route.
+// Hides a group until it changes. The students still need a route.
 export async function dismissGroup(id) {
   await simulateNetwork(200)
   dismissedGroups.add(id)

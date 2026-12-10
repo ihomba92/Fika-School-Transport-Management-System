@@ -8,12 +8,14 @@ import {
   optionDetail,
   optionLabel,
   optionNotes,
+  seatLines,
 } from './waiting-group-text'
 
-// "Accepted students who need a route" on Routes & assignment (FR-3.3 to
-// FR-3.6): one card per group of nearby homes, with the suggested route,
-// bus and stop. New applications are accepted first, on their own screen. The admin approves it, picks another option, or dismisses it.
-// Nothing changes until they approve.
+// "Waiting for a route" on Routes & assignment (Modules 4 and 5, Part 3):
+// students taken off a route, one card per group of nearby homes, with the
+// route that suits them best. The Schedule decides the bus, and each
+// child's pins their stops. A new acceptance is placed on its own card on
+// New applications instead. Nothing changes until the office approves.
 export function WaitingGroups({ data, onChanged }) {
   const { groups, waitingCount, dismissedCount } = data
   if (waitingCount === 0) return null
@@ -25,8 +27,8 @@ export function WaitingGroups({ data, onChanged }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="waiting-title" className="font-heading text-lg font-bold">
-          {waitingCount} accepted{' '}
-          {waitingCount === 1 ? 'student needs' : 'students need'} a route
+          {waitingCount} {waitingCount === 1 ? 'student' : 'students'} waiting
+          for a route
         </h2>
         {groups.length > 0 && (
           <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">
@@ -51,7 +53,7 @@ export function WaitingGroups({ data, onChanged }) {
 }
 
 function GroupCard({ group, onChanged }) {
-  // The best option is chosen first; the admin can pick another (FR-3.6).
+  // The best route is chosen first; the office can pick another (FR-3.6).
   const firstFit = group.options.findIndex((option) => option.fits)
   const [chosen, setChosen] = useState(Math.max(firstFit, 0))
   const [busy, setBusy] = useState(null)
@@ -63,15 +65,15 @@ function GroupCard({ group, onChanged }) {
     try {
       const result = await approveGroup(
         group.students.map((s) => s.id),
-        {
-          routeId: option.route.id,
-          busId: option.bus.id,
-          stopId: option.stop.id,
-        },
+        option.route.id,
       )
+      const stops =
+        result.newStops === 0
+          ? 'Each shares a stop by their home.'
+          : `${result.newStops} new ${result.newStops === 1 ? 'stop' : 'stops'} by their homes.`
       toast.success(
-        `${group.students.length} students from ${group.area} are on ${result.bus.number}`,
-        { description: `${result.route.name}. Their parents are notified.` },
+        `${result.placed} ${result.placed === 1 ? 'student' : 'students'} from ${group.area} are on the ${result.route.name}`,
+        { description: `${stops} Their parents are notified.` },
       )
       onChanged()
     } catch (error) {
@@ -114,7 +116,7 @@ function GroupCard({ group, onChanged }) {
             aria-hidden="true"
           />
           <span>
-            No bus on a route this week has a seat for all of them on every trip
+            No route has a bus with a seat for all of them on every trip time
             they ride. Put a free bus on a nearby route in the{' '}
             <Link to="/admin/schedule" className="underline">
               schedule
@@ -125,20 +127,14 @@ function GroupCard({ group, onChanged }) {
       ) : (
         <>
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">
-              Suggested route and bus
-            </span>
+            <span className="text-sm font-semibold">Route</span>
             <select
               value={chosen}
               onChange={(event) => setChosen(Number(event.target.value))}
               className="h-11 w-full min-w-0 rounded-xl border bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {group.options.map((o, index) => (
-                <option
-                  key={`${o.route.id}-${o.bus.id}`}
-                  value={index}
-                  disabled={!o.fits}
-                >
+                <option key={o.route.id} value={index} disabled={!o.fits}>
                   {optionLabel(o)}
                 </option>
               ))}
@@ -147,6 +143,11 @@ function GroupCard({ group, onChanged }) {
               {optionDetail(option)}
             </span>
           </label>
+          <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+            {seatLines(option).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
           {notes.length > 0 && (
             <ul className="flex flex-col gap-1 rounded-xl bg-warning-soft p-3 text-sm font-medium text-warning">
               {notes.map((note) => (
