@@ -137,11 +137,12 @@ def test_the_filters_combine(school):
     morning = found(plan="morning")
     both = found(grade="Grade 4", plan="morning")
     assert set(both) == set(grade_4) & set(morning)
-    assert found(bus="needs-route") == []  # waiting for a first route: on their cards
-    # A bus's riders come from the Schedule (decided 7 Dec 2026); the
-    # endpoint works them out and the filter keeps those ids.
-    assert found(bus="bus-03", riders_of_bus=["wanjiku", "waiting-9"]) == ["wanjiku"]
-    assert found(bus="bus-03") == []
+    assert found(route="needs-route") == []  # waiting for a first route: on their cards
+    # Students are listed by route, morning or evening (10 Dec 2026).
+    kilimani = found(route="route-kilimani")
+    assert "wanjiku" in kilimani
+    assert set(found(route="route-kilimani", grade="Grade 4")) == set(kilimani) & set(grade_4)
+    assert found(route="route-gone") == []
 
 
 def test_no_one_matches_a_fees_filter_before_module_7(school):

@@ -138,7 +138,7 @@ def test_no_query_means_every_student_first_page():
         "search": "",
         "grade": "all",
         "plan": "all",
-        "bus": "all",
+        "route": "all",
         "fees": "all",
         "page": 1,
         "perPage": 50,
@@ -148,22 +148,22 @@ def test_no_query_means_every_student_first_page():
 def test_the_query_arrives_as_text():
     # Query strings are text: numbers are read from it, empty values are "all".
     loaded = StudentFiltersSchema().load(
-        {"search": " Jane ", "grade": "Grade 4", "plan": "", "bus": "bus-03",
+        {"search": " Jane ", "grade": "Grade 4", "plan": "", "route": "route-kilimani",
          "page": "3", "perPage": "10", "sort": "name"}
     )  # fmt: skip
     assert loaded == {
         "search": "Jane",
         "grade": "Grade 4",
         "plan": "all",
-        "bus": "bus-03",
+        "route": "route-kilimani",
         "fees": "all",
         "page": 3,
         "perPage": 10,
     }
 
 
-def test_a_removed_bus_finds_no_one_rather_than_failing():
-    assert StudentFiltersSchema().load({"bus": "bus-99"})["bus"] == "bus-99"
+def test_a_removed_route_finds_no_one_rather_than_failing():
+    assert StudentFiltersSchema().load({"route": "route-gone"})["route"] == "route-gone"
 
 
 @pytest.mark.parametrize(

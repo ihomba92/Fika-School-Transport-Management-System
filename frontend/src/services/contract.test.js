@@ -73,7 +73,7 @@ beforeAll(async () => {
   }
 })
 
-const ALL = { search: '', grade: 'all', plan: 'all', bus: 'all', fees: 'all' }
+const ALL = { search: '', grade: 'all', plan: 'all', route: 'all', fees: 'all' }
 
 describe('parent', () => {
   beforeAll(() => signIn('parent@example.com'))

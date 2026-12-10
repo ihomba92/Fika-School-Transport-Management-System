@@ -301,3 +301,54 @@ def test_a_started_trip_keeps_what_ran(client, peter):
     record = db.session.scalar(db.select(Trip))
     assert record.route_id == "route-kilimani" and record.started_at is not None
     assert record.started_at - datetime.fromisoformat("2026-12-02T06:00:00+03:00") == timedelta(0)
+
+
+# ── The Students page shows today's marks (asked for on 10 Dec 2026) ──────
+
+
+def listed(client, office_headers, student_id):
+    found = call(client, office_headers, "get", "/admin/students?route=route-kilimani&perPage=200",
+                 200, contract="/admin/students")  # fmt: skip
+    return next(s for s in found["students"] if s["id"] == student_id)["today"]
+
+
+def test_the_students_page_follows_a_child_through_the_day(client, peter, clock, office_headers):
+    child = next(c for c in riders(trip(client, peter, JUNIOR_AM))
+                 if c in riders(trip(client, peter, JUNIOR_PM)))  # fmt: skip
+    assert listed(client, office_headers, child) == {
+        "morning": {"mark": "waiting", "at": None},
+        "evening": {"mark": "waiting", "at": None},
+    }
+    clock.set("08:05")
+    start(client, peter, JUNIOR_AM)
+    mark(client, peter, JUNIOR_AM, child, "picked-up")
+    today = listed(client, office_headers, child)
+    assert today["morning"] == {"mark": "picked-up", "at": "2026-12-02T08:05:00+03:00"}
+    for other in riders(trip(client, peter, JUNIOR_AM)):
+        if other != child:
+            mark(client, peter, JUNIOR_AM, other, "picked-up")
+    call(client, peter, "post", f"/driver/trips/{JUNIOR_AM}/end", 204)
+    clock.set("14:00")
+    board(client, peter, JUNIOR_PM, child, "boarded")
+    assert listed(client, office_headers, child)["evening"]["mark"] == "boarded"
+    for other in riders(trip(client, peter, JUNIOR_PM)):
+        if other != child:
+            board(client, peter, JUNIOR_PM, other, "boarded")
+    start(client, peter, JUNIOR_PM)
+    clock.set("14:20")
+    mark(client, peter, JUNIOR_PM, child, "dropped-off")
+    assert listed(client, office_headers, child)["evening"] == {
+        "mark": "dropped-off", "at": "2026-12-02T14:20:00+03:00"}  # fmt: skip
+
+
+def test_absent_this_morning_shows_absent_for_the_ride_home(client, peter, clock, office_headers):
+    clock.set("08:00")
+    start(client, peter, JUNIOR_AM)
+    child = riders(trip(client, peter, JUNIOR_AM))[0]
+    mark(client, peter, JUNIOR_AM, child, "absent")
+    today = listed(client, office_headers, child)
+    assert today["morning"]["mark"] == "absent"
+    if today["evening"] is not None:
+        assert today["evening"]["mark"] == "absent"
+        call(client, office_headers, "post", f"/admin/students/{child}/present", 200)
+        assert listed(client, office_headers, child)["evening"]["mark"] == "waiting"

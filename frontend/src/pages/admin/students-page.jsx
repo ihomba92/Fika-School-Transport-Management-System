@@ -24,7 +24,7 @@ import { PLANS } from '@/config/plans'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useServiceData } from '@/hooks/use-service-data'
 import { toCsv } from '@/lib/csv'
-import { formatPhone } from '@/lib/format'
+import { formatPhone, formatTime } from '@/lib/format'
 import { ALL } from '@/lib/student-filters'
 import { listStudents } from '@/services/admin-service'
 
@@ -37,13 +37,13 @@ const FEE_OPTIONS = [
 ]
 
 export function AdminStudentsPage() {
-  // Filters live in the address (?fees=overdue&bus=waiting), so links from
+  // Filters live in the address (?fees=overdue&route=needs-route), so links from
   // the dashboard open a filtered list and a filtered list can be shared.
   const [params, setParams] = useSearchParams()
   const filters = {
     grade: params.get('grade') ?? ALL,
     plan: params.get('plan') ?? ALL,
-    bus: params.get('bus') ?? ALL,
+    route: params.get('route') ?? ALL,
     fees: params.get('fees') ?? ALL,
   }
   const page = Number(params.get('page') ?? 1)
@@ -54,8 +54,7 @@ export function AdminStudentsPage() {
   // The server pages the list (decided 6 Dec 2026): ask for one page.
   const filterKey = JSON.stringify({ ...filters, search })
   const load = useCallback(
-    () =>
-      listStudents({ ...JSON.parse(filterKey), page, perPage: PAGE_SIZE }),
+    () => listStudents({ ...JSON.parse(filterKey), page, perPage: PAGE_SIZE }),
     [filterKey, page],
   )
   const result = useServiceData(load)
@@ -77,7 +76,7 @@ export function AdminStudentsPage() {
   if (result.status === 'error') return <LoadError onRetry={result.reload} />
   if (!result.data) return <PageLoading />
 
-  const { students, matching, total, counts, grades, buses } = result.data
+  const { students, matching, total, counts, grades, routes } = result.data
   const pageCount = Math.max(1, Math.ceil(matching / PAGE_SIZE))
   // A page past the end: the server sent the last one.
   const currentPage = Math.min(page, pageCount)
@@ -199,15 +198,15 @@ export function AdminStudentsPage() {
           <option value="evening">Evening only</option>
         </FilterSelect>
         <FilterSelect
-          label="Bus"
-          value={filters.bus}
-          onChange={(v) => setFilter('bus', v)}
+          label="Route"
+          value={filters.route}
+          onChange={(v) => setFilter('route', v)}
         >
-          <option value={ALL}>All buses</option>
+          <option value={ALL}>All routes</option>
           <option value="needs-route">Needs a route</option>
-          {buses.map((bus) => (
-            <option key={bus.id} value={bus.id}>
-              {bus.number}
+          {routes.map((route) => (
+            <option key={route.id} value={route.id}>
+              {route.name}
             </option>
           ))}
         </FilterSelect>
@@ -226,7 +225,7 @@ export function AdminStudentsPage() {
 
       <Card className="overflow-hidden">
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[960px] text-sm">
+          <table className="w-full min-w-[1100px] text-sm">
             <caption className="sr-only">
               Students, {matching} matching the filters
             </caption>
@@ -239,10 +238,13 @@ export function AdminStudentsPage() {
                   Plan
                 </th>
                 <th scope="col" className="px-3 py-3 font-semibold">
-                  Pickup bus
+                  Pickup route
                 </th>
                 <th scope="col" className="px-3 py-3 font-semibold">
-                  Drop-off bus
+                  Drop-off route
+                </th>
+                <th scope="col" className="px-3 py-3 font-semibold">
+                  Today
                 </th>
                 <th scope="col" className="px-3 py-3 font-semibold">
                   Pickup point
@@ -288,10 +290,13 @@ export function AdminStudentsPage() {
                     <PlanBadge plan={student.plan} />
                   </td>
                   <td className="px-3 py-3">
-                    <BusCell student={student} run="morning" />
+                    <RouteCell student={student} run="morning" />
                   </td>
                   <td className="px-3 py-3">
-                    <BusCell student={student} run="evening" />
+                    <RouteCell student={student} run="evening" />
+                  </td>
+                  <td className="px-3 py-3">
+                    <TodayCell today={student.today} />
                   </td>
                   <td className="px-3 py-3">
                     {pointOf(student, 'morning') ?? '—'}
@@ -387,19 +392,66 @@ function FilterSelect({ label, value, onChange, children }) {
   )
 }
 
-function BusCell({ student, run }) {
-  const bus = run === 'morning' ? student.morningBus : student.eveningBus
+function RouteCell({ student, run }) {
+  const route = run === 'morning' ? student.morningRoute : student.eveningRoute
   const onPlan =
     run === 'morning' ? student.plan !== 'evening' : student.plan !== 'morning'
   if (!onPlan) return <span className="text-muted-foreground">—</span>
-  if (!bus) {
+  if (!route) {
     return (
       <StatusBadge tone="warning" dot>
         No route yet
       </StatusBadge>
     )
   }
-  return <span className="font-semibold">{bus.number}</span>
+  return (
+    <Link
+      to={`/admin/students?route=${encodeURIComponent(route.id)}`}
+      className="font-semibold hover:underline"
+    >
+      {route.name}
+    </Link>
+  )
+}
+
+// Today's marks from the driver (Module 6): picked up in the morning,
+// checked at boarding at school, dropped off.
+const TODAY_WORDS = {
+  waiting: ['Not yet', 'neutral'],
+  'picked-up': ['Picked up', 'success'],
+  boarded: ['Boarded at school', 'success'],
+  'dropped-off': ['Dropped off', 'success'],
+  absent: ['Absent', 'warning'],
+  missing: ['Didn’t board', 'danger'],
+}
+
+function todayText(run) {
+  if (!run) return null
+  const [words] = TODAY_WORDS[run.mark]
+  return run.at ? `${words} ${formatTime(new Date(run.at))}` : words
+}
+
+function TodayCell({ today }) {
+  const runs = [
+    ['Morning', today?.morning],
+    ['Evening', today?.evening],
+  ].filter(([, run]) => run)
+  if (runs.length === 0) return <span className="text-muted-foreground">—</span>
+  return (
+    <ul className="flex flex-col gap-1">
+      {runs.map(([label, run]) => (
+        <li key={label} className="flex items-center gap-2 whitespace-nowrap">
+          <span className="w-14 text-xs text-muted-foreground">{label}</span>
+          <StatusBadge
+            tone={TODAY_WORDS[run.mark][1]}
+            dot={run.mark === 'waiting'}
+          >
+            {todayText(run)}
+          </StatusBadge>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 // Where a student gets on (morning) or off (evening), for the runs of their
@@ -419,7 +471,11 @@ const EXPORT_PAGE = 200
 async function allMatching(filters) {
   const students = []
   for (let page = 1; ; page += 1) {
-    const result = await listStudents({ ...filters, page, perPage: EXPORT_PAGE })
+    const result = await listStudents({
+      ...filters,
+      page,
+      perPage: EXPORT_PAGE,
+    })
     students.push(...result.students)
     if (students.length >= result.matching || result.students.length === 0) {
       return students
@@ -434,8 +490,10 @@ async function downloadCsv(filters) {
       'Student',
       'Grade',
       'Plan',
-      'Morning bus',
-      'Evening bus',
+      'Morning route',
+      'Evening route',
+      'Morning today',
+      'Evening today',
       'Pickup point',
       'Drop-off point',
       'Guardian',
@@ -447,8 +505,10 @@ async function downloadCsv(filters) {
       s.name,
       s.grade,
       s.plan,
-      s.morningBus?.number,
-      s.eveningBus?.number,
+      s.morningRoute?.name,
+      s.eveningRoute?.name,
+      todayText(s.today?.morning),
+      todayText(s.today?.evening),
       pointOf(s, 'morning'),
       pointOf(s, 'evening'),
       s.guardian.name,

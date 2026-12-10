@@ -202,7 +202,9 @@ export async function listStudents(filters) {
       ),
     },
     grades: [...new Set(students.map((s) => s.grade))].sort(gradeOrder),
-    buses: store.buses.map(({ id, number }) => ({ id, number })),
+    routes: store.routes
+      .map(({ id, name }) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
   }
 }
 

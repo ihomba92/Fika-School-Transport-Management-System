@@ -72,7 +72,8 @@ def test_the_first_page_of_every_student(client, office):
         "plans": {"both": 151, "morning": 13, "evening": 15},
     }
     assert data["grades"][0] == "PP1" and data["grades"][-1] == "Grade 9"
-    assert [b["id"] for b in data["buses"]] == [f"bus-0{n}" for n in range(1, 9)]
+    names = [r["name"] for r in data["routes"]]
+    assert names == sorted(names, key=str.lower) and "Kilimani route" in names
     names = [s["name"] for s in data["students"]]
     assert names == sorted(names, key=str.lower)
 
@@ -82,7 +83,7 @@ def test_students_taken_off_a_route_come_first(client, office):
     data = students(client, office)
     assert [s["id"] for s in data["students"][:2]] == ["baraka", "wanjiku"]
     assert data["counts"]["needsRoute"] == 2
-    assert students(client, office, bus="needs-route")["matching"] == 2
+    assert students(client, office, route="needs-route")["matching"] == 2
 
 
 def test_a_student_names_their_route_bus_and_trips(client, office):
@@ -112,11 +113,14 @@ def test_filters_narrow_matching_but_not_the_counts(client, office):
     assert data["total"] == 179 and data["counts"]["onRoute"] == 179
 
     # Accepted children waiting for a first route are on their cards, not here.
-    assert students(client, office, bus="needs-route")["matching"] == 0
+    assert students(client, office, route="needs-route")["matching"] == 0
 
-    on_bus_3 = students(client, office, bus="bus-03", perPage=200)
-    assert all("bus-03" in (s["morningBusId"], s["eveningBusId"]) for s in on_bus_3["students"])
-    assert students(client, office, bus="bus-99")["matching"] == 0
+    kilimani = students(client, office, route="route-kilimani", perPage=200)
+    assert kilimani["matching"] > 0
+    assert all(
+        "route-kilimani" in (s["morningRouteId"], s["eveningRouteId"]) for s in kilimani["students"]
+    )
+    assert students(client, office, route="route-gone")["matching"] == 0
     assert students(client, office, fees="overdue")["matching"] == 0
 
 
@@ -154,7 +158,11 @@ def test_a_students_page(client, office, app):
     assert bus_3["load"]["trip-senior-pickup"] >= 1  # Wanjiku is one of them
     assert all(n <= bus_3["seats"] for n in bus_3["load"].values())
     # Every rider is counted once per run of their plan.
-    on_bus_3 = students(client, office, bus="bus-03", perPage=200)["students"]
+    on_bus_3 = [
+        s
+        for s in students(client, office, perPage=200)["students"]  # all 179
+        if "bus-03" in (s["morningBusId"], s["eveningBusId"])
+    ]
     pickups = sum(
         1 for s in on_bus_3
         if s["morningBusId"] == "bus-03" and s["morningTrip"]["id"] == "trip-senior-pickup"

@@ -7,8 +7,8 @@ const students = [
     grade: 'Grade 4',
     plan: 'both',
     guardian: { name: 'Jane Mwangi', phone: '+254722118340' },
-    morningBusId: 'bus-03',
-    eveningBusId: 'bus-03',
+    morningRouteId: 'route-kilimani',
+    eveningRouteId: 'route-kilimani',
     fees: { status: 'paid' },
   },
   {
@@ -16,8 +16,8 @@ const students = [
     grade: 'Grade 1',
     plan: 'morning',
     guardian: { name: 'Jane Mwangi', phone: '+254722118340' },
-    morningBusId: 'bus-03',
-    eveningBusId: null,
+    morningRouteId: 'route-kilimani',
+    eveningRouteId: null,
     fees: { status: 'overdue' },
   },
   {
@@ -25,13 +25,13 @@ const students = [
     grade: 'Grade 2',
     plan: 'both',
     guardian: { name: 'Lucy Kariuki', phone: '+254790331864' },
-    morningBusId: null,
-    eveningBusId: null,
+    morningRouteId: null,
+    eveningRouteId: null,
     stage: 'needs-route',
     fees: { status: 'paid' },
   },
 ]
-const none = { search: '', grade: ALL, plan: ALL, bus: ALL, fees: ALL }
+const none = { search: '', grade: ALL, plan: ALL, route: ALL, fees: ALL }
 const names = (filters) =>
   filterStudents(students, { ...none, ...filters }).map((s) => s.name)
 
@@ -49,9 +49,12 @@ describe('filterStudents', () => {
     ])
   })
 
-  it('filters by plan, bus, needing a route and fees together', () => {
+  it('filters by plan, route, needing a route and fees together', () => {
     expect(names({ plan: 'morning' })).toEqual(['Baraka Mwangi'])
-    expect(names({ bus: 'needs-route' })).toEqual(['Amani Kariuki'])
-    expect(names({ bus: 'bus-03', fees: 'overdue' })).toEqual(['Baraka Mwangi'])
+    expect(names({ route: 'needs-route' })).toEqual(['Amani Kariuki'])
+    expect(names({ route: 'route-kilimani', fees: 'overdue' })).toEqual([
+      'Baraka Mwangi',
+    ])
+    expect(names({ route: 'route-ruaka' })).toEqual([])
   })
 })

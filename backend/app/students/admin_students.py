@@ -40,14 +40,15 @@ from app.students.routes import active_trips
 from app.students.rules import nairobi_day
 from app.students.schemas import AssignmentSchema, StudentFiltersSchema, check_runs
 from app.terms import not_billed
-from app.trips.attendance import absence_json, absence_on
+from app.trips.attendance import absence_json, absence_on, absences_on
+from app.trips.today import marks_on, today_json
 
 admin_only = role_required(Role.ADMIN)
 
 IS_APPLICATION = "This child is an application, not a student yet. See New applications."
 
 
-def student_json(student, trips, routes, buses, on_routes):
+def student_json(student, trips, routes, buses, on_routes, marks=None, absence=None):
     """The contract's Student. `routes` and `buses` are by id, and
     `on_routes` is `route_buses(today)`, all loaded once for the whole page
     rather than once per student."""
@@ -94,6 +95,8 @@ def student_json(student, trips, routes, buses, on_routes):
         # Module 7 fills in fees and flags (decided 6 Dec 2026).
         "fees": not_billed(),
         "isFlagged": False,
+        # Picked up, checked at boarding, dropped off (Module 6).
+        "today": today_json(student, marks or {}, absence),
     }
     # The day they first went on a route: a student waiting with one was
     # taken off their route, not newly accepted (Modules 4 and 5, Part 3).
@@ -139,13 +142,8 @@ def accepted_count(*conditions):
 def list_students():
     """One page of accepted students matching the filters (FR-2.5)."""
     filters = StudentFiltersSchema().load(request.args.to_dict())
-    trips, on_routes = active_trips(), route_buses(nairobi_today())
-    if filters["bus"] not in ("all", "needs-route"):
-        filters["riders_of_bus"] = [
-            s.id
-            for s, morning, evening in riders(trips, on_routes)
-            if filters["bus"] in (morning, evening)
-        ]
+    day = nairobi_today()
+    trips, on_routes = active_trips(), route_buses(day)
     matches = (
         db.select(Student)
         .join(User, Student.parent_id == User.id)
@@ -161,6 +159,8 @@ def list_students():
     ).all()
 
     routes, buses = by_id(Route), by_id(Bus)
+    ids = [s.id for s in students]
+    marks, absences = marks_on(day, ids), absences_on(day, ids)
     plans = dict(
         db.session.execute(
             db.select(Student.plan, func.count())
@@ -174,7 +174,12 @@ def list_students():
         .distinct()
     ).all()
     return {
-        "students": [student_json(s, trips, routes, buses, on_routes) for s in students],
+        "students": [
+            student_json(
+                s, trips, routes, buses, on_routes, marks.get(s.id, {}), absences.get(s.id)
+            )
+            for s in students
+        ],
         "matching": matching,
         "total": accepted_count(),
         "counts": {
@@ -193,7 +198,10 @@ def list_students():
             "plans": {plan.value: plans.get(plan, 0) for plan in Plan},
         },
         "grades": school_order(grades),
-        "buses": [{"id": b.id, "number": b.number} for b in all_buses()],
+        "routes": [
+            {"id": r.id, "name": r.name}
+            for r in sorted(routes.values(), key=lambda r: r.name.lower())
+        ],
     }
 
 
@@ -219,7 +227,15 @@ def get_student(student_id):
     ordered_buses = all_buses()
     runs = student.plan.runs
     return {
-        "student": student_json(student, trips, routes, buses, on_routes),
+        "student": student_json(
+            student,
+            trips,
+            routes,
+            buses,
+            on_routes,
+            marks_on(today, [student.id]).get(student.id, {}),
+            absence_on(today, student.id),
+        ),
         "today": {
             "date": today.isoformat(),
             # Today's absence (Module 6, Part 1); the ride comes in Part 2.

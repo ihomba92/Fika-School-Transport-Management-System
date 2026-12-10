@@ -15,7 +15,7 @@ export function filterStudents(students, filters) {
       matchesSearch(student, query) &&
       (filters.grade === ALL || student.grade === filters.grade) &&
       (filters.plan === ALL || student.plan === filters.plan) &&
-      matchesBus(student, filters.bus) &&
+      matchesRoute(student, filters.route) &&
       (filters.fees === ALL || student.fees.status === filters.fees),
   )
 }
@@ -30,10 +30,12 @@ function matchesSearch(student, query) {
   ].some((value) => normalise(value).includes(query))
 }
 
-function matchesBus(student, bus) {
-  if (bus === ALL) return true
-  if (bus === 'needs-route') return student.stage === 'needs-route'
-  return student.morningBusId === bus || student.eveningBusId === bus
+// On that route for the morning, the evening or both. Students are listed
+// by route: the bus is the Schedule's (10 Dec 2026).
+function matchesRoute(student, route = ALL) {
+  if (route === ALL) return true
+  if (route === 'needs-route') return student.stage === 'needs-route'
+  return student.morningRouteId === route || student.eveningRouteId === route
 }
 
 // Lower case without spaces, so "0722 118" finds "+254722118340" after the

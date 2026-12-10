@@ -11,7 +11,7 @@ export async function getAdminOverview() {
   return api.get('/admin/overview')
 }
 
-// filters: { search, grade, plan, bus, fees }, each 'all' or a value.
+// filters: { search, grade, plan, route, fees }, each 'all' or a value.
 export async function listStudents(filters = {}) {
   return api.get('/admin/students', filters)
 }
