@@ -495,5 +495,10 @@
   "{{name}} is sent to the transport office again": "{{name}} ametumwa tena kwa ofisi ya usafiri",
   "Correct the details and save. {{name}} goes back to the transport office as a new application.": "Sahihisha maelezo na uhifadhi. {{name}} atarudi kwa ofisi ya usafiri kama ombi jipya.",
   "Save and apply again": "Hifadhi na uombe tena",
-  "Edit the details to apply again.": "Badilisha maelezo ili uombe tena."
+  "Edit the details to apply again.": "Badilisha maelezo ili uombe tena.",
+  "This trip isn't today.": "Safari hii si ya leo.",
+  "This is a pickup: mark picked up or absent.": "Hii ni safari ya kuchukua: weka Amechukuliwa au Hayupo.",
+  "This is a drop-off: mark dropped off.": "Hii ni safari ya kushusha: weka Ameshushwa.",
+  "Choose picked up, dropped off or absent.": "Chagua Amechukuliwa, Ameshushwa au Hayupo.",
+  "Choose boarded or missing.": "Chagua Amepanda au Hayupo hapa."
 }

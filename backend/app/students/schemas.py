@@ -153,10 +153,11 @@ PER_PAGE_MAX = 200
 
 
 class StudentFiltersSchema(StrictSchema):
-    """GET /admin/students?search=&grade=&plan=&bus=&fees=&page=&perPage=.
-    An empty value means "all", as when the screen clears a filter. The bus
-    is any text: a bus removed since the link was copied finds no one
-    rather than breaking the page."""
+    """GET /admin/students?search=&grade=&plan=&route=&fees=&page=&perPage=.
+    An empty value means "all", as when the screen clears a filter. The
+    route is any text: a route removed since the link was copied finds no
+    one rather than breaking the page. Students are listed by route, not
+    by bus: the bus is the Schedule's (asked for on 10 Dec 2026)."""
 
     search = fields.String(
         load_default="",
@@ -172,7 +173,7 @@ class StudentFiltersSchema(StrictSchema):
             [ALL, *(p.value for p in Plan)], error="Choose a plan from the list."
         ),
     )
-    bus = fields.String(load_default=ALL, validate=validate.Length(max=40))
+    route = fields.String(load_default=ALL, validate=validate.Length(max=40))
     fees = fields.String(
         load_default=ALL,
         validate=validate.OneOf(

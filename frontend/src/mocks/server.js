@@ -136,7 +136,7 @@ route('GET', '/admin/students', 'admin', ({ query }) =>
     search: query.search ?? '',
     grade: query.grade ?? 'all',
     plan: query.plan ?? 'all',
-    bus: query.bus ?? 'all',
+    route: query.route ?? 'all',
     fees: query.fees ?? 'all',
     page: query.page ?? 1,
     perPage: query.perPage ?? 50,

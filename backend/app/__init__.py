@@ -49,12 +49,14 @@ def create_app(env=None):
     from app.fleet import bp as fleet_bp
     from app.places_routes import bp as places_bp
     from app.students import bp as students_bp
+    from app.trips.office import bp as trips_bp  # driver.py's routes too
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(files_bp)
     app.register_blueprint(fleet_bp)
     app.register_blueprint(students_bp)
     app.register_blueprint(places_bp)
+    app.register_blueprint(trips_bp)
     register_error_handlers(app)
 
     from app.cli import register_commands

@@ -30,7 +30,9 @@ export function useLocationSharing(isActive) {
       { enableHighAccuracy: true, maximumAge: 5_000 },
     )
     const timer = setInterval(() => {
-      if (latest.current) sendPosition(latest.current)
+      // A lost position doesn't matter: the next one is 15 seconds away,
+      // and the driver must never be interrupted by it.
+      if (latest.current) sendPosition(latest.current).catch(() => {})
     }, SHARE_EVERY_MS)
 
     return () => {

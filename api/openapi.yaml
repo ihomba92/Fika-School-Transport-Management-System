@@ -824,8 +824,10 @@ paths:
       operationId: getDriverDay
       summary: Everything the driver's Today page needs
       description: |
-        Today's trips for this driver, one per shift the schedule gives
-        them (a bus with a route for one trip time), in time order.
+        Today's trips for this driver, one per shift row the Schedule gives
+        them (a bus with a route on one trip time), in time order. A row
+        without a route isn't a trip. A trip nobody of its stretch rides
+        is still listed, with only the school as a stop.
       responses:
         '200':
           description: The driver's day.
@@ -868,6 +870,7 @@ paths:
           description: |
             - `TRIP_RUNNING`: "Finish the trip you are on first."
             - `TRIP_ENDED`: "This trip has already ended."
+            - `NOT_TODAY`: "This trip isn't today."
             - `BOARDING_INCOMPLETE`: "Check every student at boarding first: on board or not here."
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
@@ -896,12 +899,15 @@ paths:
                 mark: { type: string, enum: [picked-up, dropped-off, absent] }
       responses:
         '204': { description: Marked. }
+        '422': { $ref: '#/components/responses/Validation' }
         '404':
           description: '"We could not find that trip."'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         '409':
           description: |
             - `TRIP_NOT_STARTED`: "Start the trip before marking students."
+            - `TRIP_ENDED`: "This trip has already ended."
+            - `NOT_ON_TRIP`: "This student isn’t on this trip."
             - `NO_ABSENT_ON_DROPOFF`: "On a drop-off, mark each child dropped off. Children who didn’t board were marked at school."
             - `RIDER_LOCKED`: "This student isn’t on the bus today. The office can change that."
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
@@ -1090,7 +1096,7 @@ paths:
         - { name: search, in: query, schema: { type: string }, description: 'Name, grade, guardian name or phone; spaces ignored.' }
         - { name: grade, in: query, schema: { type: string, default: all }, description: '`all` or a grade.' }
         - { name: plan, in: query, schema: { type: string, enum: [all, both, morning, evening], default: all } }
-        - { name: bus, in: query, schema: { type: string, default: all }, description: '`all`, `needs-route`, or a bus id (pickup or drop-off).' }
+        - { name: route, in: query, schema: { type: string, maxLength: 40, default: all }, description: '`all`, `needs-route`, or a route id (pickup or drop-off). The bus is the Schedule''s, so students are listed by route (10 Dec 2026).' }
         - { name: fees, in: query, schema: { type: string, enum: [all, paid, upcoming, overdue], default: all } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: perPage, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
@@ -1107,7 +1113,7 @@ paths:
             from the list." (`grade`, `plan`, `fees`), "Choose a page from
             1 up.", "Show between 1 and 200 students a page.", "Keep the
             search to 100 characters or fewer." An empty value is `all`; an
-            unknown bus id finds no one.
+            unknown route id finds no one.
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
   /admin/students/{studentId}:
@@ -1257,6 +1263,9 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/StudentToday' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`NOT_ABSENT`: "Brian isn''t marked absent today."'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
 
   /admin/students/{studentId}/remove-for-fees:
     parameters: [ { $ref: '#/components/parameters/StudentId' } ]
@@ -2057,7 +2066,7 @@ components:
       in: path
       required: true
       description: The shift row's id (one bus on one trip time on one day), as `DriverTrip.id`.
-      schema: { type: string, examples: [2026-10-12-trip-senior-pickup-bus-03] }
+      schema: { type: string, examples: [2026-12-10-trip-senior-pickup-bus-03] }
     TripTimeId: { name: tripId, in: path, required: true, description: A trip time's id., schema: { type: string, examples: [trip-senior-pickup] } }
     RouteId: { name: routeId, in: path, required: true, schema: { type: string } }
     TermId: { name: termId, in: path, required: true, schema: { type: string } }
@@ -2674,16 +2683,25 @@ components:
     DriverTrip:
       type: object
       required: [id, kind, name, bus, status, startedAt, startsAt, endsAt, boarding, stops, nextStopIndex, nextStop, riderCount, onBoard, markedCount, stopsLeft, isEveryoneMarked]
-      description: One of the driver's trips today. The counts follow `lib/trip-run.js`.
+      description: |
+        One of the driver's trips today: one shift row, a bus with a route
+        on one trip time and one stretch (decided 10 Dec 2026). Its stops
+        are only those where a child of this trip time and stretch gets on
+        or off, then the school (Modules 4 and 5, Part 2). Times come from
+        the map: forward from the trip time until the trip starts, then
+        forward from `startedAt`. The counts follow `lib/trip-run.js`.
       properties:
-        id: { type: string, description: The shift row's id. }
+        id: { type: string, description: "The shift row's id.", examples: [2026-12-10-trip-senior-pickup-bus-03] }
         kind: { $ref: '#/components/schemas/Run' }
         name: { type: string, examples: [Senior pickup] }
         bus: { $ref: '#/components/schemas/BusOnRoute' }
         status: { type: string, enum: [ready, active, ended] }
         startedAt: { type: [string, 'null'], format: date-time }
-        startsAt: { type: string, format: date-time }
-        endsAt: { type: string, format: date-time }
+        startsAt: { type: string, format: date-time, description: Today at the trip time. }
+        endsAt:
+          type: string
+          format: date-time
+          description: The expected arrival at the school (pickup) or at the last stop (drop-off).
         boarding:
           description: Drop-offs only; null on pickups.
           oneOf: [ { $ref: '#/components/schemas/BoardingCheck' }, { type: 'null' } ]
@@ -2702,7 +2720,11 @@ components:
           required: [officePhone, busPosition, updatedAt]
           properties:
             officePhone: { $ref: '#/components/schemas/Phone' }
-            busPosition: { $ref: '#/components/schemas/Position' }
+            busPosition:
+              $ref: '#/components/schemas/Position'
+              description: |
+                The last position the phone sent (Part 2); until one arrives,
+                the first stop of the trip.
             updatedAt: { type: string, format: date-time }
     DriverDay:
       type: object
@@ -2824,7 +2846,7 @@ components:
         attention: { type: array, items: { $ref: '#/components/schemas/AttentionItem' } }
     Student:
       type: object
-      required: [id, name, grade, photoUrl, plan, guardian, pickup, stage, morningRouteId, morningBusId, eveningRouteId, eveningBusId, morningTrip, eveningTrip, morningRoute, eveningRoute, morningBus, eveningBus, fees, isFlagged]
+      required: [id, name, grade, photoUrl, plan, guardian, pickup, stage, morningRouteId, morningBusId, eveningRouteId, eveningBusId, morningTrip, eveningTrip, morningRoute, eveningRoute, morningBus, eveningBus, fees, isFlagged, today]
       properties:
         id: { type: string }
         name: { type: string }
@@ -2862,9 +2884,40 @@ components:
             decidedOn: { $ref: '#/components/schemas/DateKey' }
         fees: { $ref: '#/components/schemas/Fees' }
         isFlagged: { type: boolean, description: Overdue past the grace period; removing them needs an admin. }
+        today:
+          type: object
+          description: |
+            Where the student is in today's trips, from the driver's marks
+            (Module 6). Null for a run outside the plan or without a route.
+          required: [morning, evening]
+          properties:
+            morning:
+              oneOf:
+                - $ref: '#/components/schemas/StudentRunToday'
+                - type: 'null'
+            evening:
+              oneOf:
+                - $ref: '#/components/schemas/StudentRunToday'
+                - type: 'null'
+    StudentRunToday:
+      type: object
+      required: [mark, at]
+      description: |
+        One run today. Morning: `waiting`, `picked-up` or `absent`. Evening:
+        `waiting`, then `boarded` or `missing` at the boarding check, then
+        `dropped-off`; `absent` when absent this morning and not marked
+        present.
+      properties:
+        mark:
+          type: string
+          enum: [waiting, picked-up, absent, boarded, missing, dropped-off]
+        at:
+          type: [string, 'null']
+          format: date-time
+          description: When the driver marked it; null while waiting.
     StudentList:
       type: object
-      required: [students, matching, total, counts, grades, buses]
+      required: [students, matching, total, counts, grades, routes]
       properties:
         students: { type: array, items: { $ref: '#/components/schemas/Student' } }
         matching: { type: integer, description: 'Students matching the filters, across every page.' }
@@ -2888,14 +2941,10 @@ components:
           type: array
           description: The grades students are in, in school order, for the filter.
           items: { $ref: '#/components/schemas/Grade' }
-        buses:
+        routes:
           type: array
-          items:
-            type: object
-            required: [id, number]
-            properties:
-              id: { type: string }
-              number: { type: string }
+          description: Every route, by name, for the filter.
+          items: { $ref: '#/components/schemas/RouteRef' }
     StudentToday:
       type: object
       required: [date, absence, ride, trips]

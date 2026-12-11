@@ -64,12 +64,13 @@ test('the office accepts a new child and places them on a route', async ({
     page.locator('article', { hasText: 'Amani Mwangi' }),
   ).toHaveCount(0)
 
-  // The student list now shows them, with the bus the Schedule has on
-  // their route.
+  // The student list now shows them on their route (listed by route, not
+  // by bus, since 10 Dec 2026), with where they are today.
   await openPage(page, 'Students')
   await page.getByRole('searchbox').fill('Amani')
   const row = page.locator('tr', { hasText: 'Amani Mwangi' })
-  await expect(row).toContainText(/Bus \d\d/)
+  await expect(row).toContainText(/[A-Z][a-z]+ route/)
+  await expect(row).toContainText('Morning')
   await expect(row).toContainText('Kindaruma Rd')
   await logOut(page)
 

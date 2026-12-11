@@ -169,7 +169,58 @@ export function withDetails(student) {
     eveningBus: findBus(student.eveningBusId),
     fees,
     isFlagged: isFlagged(fees),
+    today: todayRuns(student),
   }
+}
+
+// Where the student is in today's trips, for the Students page (the
+// contract's Student.today), as the server works it out from the driver's
+// marks. The mock reads its simulated live trips: a stop the bus has passed
+// counts as marked at that stop's time.
+export function todayRuns(student, now = sampleNow()) {
+  const date = toDateKey(now)
+  const absence = absenceOn(date, student.id)
+  const ride = studentToday(student, now).ride
+  const { trip: current } = currentShift(now)
+  const trips = studentTrips(student)
+  const minutes = (clock) =>
+    Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3))
+
+  function run(name) {
+    if (!trips[name] || !student[`${name}RouteId`]) return null
+    if (name === 'morning' && absence?.at === 'pickup') {
+      return { mark: 'absent', at: absence.markedAt }
+    }
+    if (name === 'evening' && absence && !absence.clearedAt) {
+      const mark = absence.at === 'boarding' ? 'missing' : 'absent'
+      return { mark, at: absence.markedAt }
+    }
+    if (ride && ride.trip.run === name) {
+      if (name === 'morning') {
+        return ['on-bus', 'at-school'].includes(ride.kind)
+          ? { mark: 'picked-up', at: ride.dueAt }
+          : { mark: 'waiting', at: null }
+      }
+      if (ride.kind === 'dropped-off')
+        return { mark: 'dropped-off', at: ride.dueAt }
+      if (ride.kind === 'on-bus') return { mark: 'boarded', at: null }
+      return { mark: 'waiting', at: null }
+    }
+    // A trip of the same run that ended before the one on now.
+    const earlier =
+      current &&
+      current.run === name &&
+      minutes(trips[name].time) < minutes(current.time)
+    if (earlier) {
+      return {
+        mark: name === 'morning' ? 'picked-up' : 'dropped-off',
+        at: null,
+      }
+    }
+    return { mark: 'waiting', at: null }
+  }
+
+  return { morning: run('morning'), evening: run('evening') }
 }
 
 const RUNNING = ['on-time', 'late', 'signal-lost']

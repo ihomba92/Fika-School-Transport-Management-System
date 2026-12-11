@@ -62,13 +62,12 @@ def filter_conditions(filters):
         conditions.append(Student.grade == filters["grade"])
     if filters.get("plan", ALL) != ALL:
         conditions.append(Student.plan == Plan(filters["plan"]))
-    bus = filters.get("bus", ALL)
-    if bus == NEEDS_ROUTE:
+    route = filters.get("route", ALL)
+    if route == NEEDS_ROUTE:
         conditions.append(Student.stage == Stage.NEEDS_ROUTE)
-    elif bus != ALL:
-        # Students who board that bus today, on either run (decided 7 Dec
-        # 2026): the caller works them out from the Schedule.
-        conditions.append(Student.id.in_(filters.get("riders_of_bus", ())))
+    elif route != ALL:
+        # On that route for the morning, the evening or both.
+        conditions.append((Student.morning_route_id == route) | (Student.evening_route_id == route))
     if filters.get("fees", ALL) != ALL:
         # Until Module 7 every student is not-billed: no one is paid,
         # upcoming or overdue yet (decided 6 Dec 2026).

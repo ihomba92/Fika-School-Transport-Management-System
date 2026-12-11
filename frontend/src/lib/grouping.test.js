@@ -42,13 +42,3 @@ describe('groupByArea', () => {
     expect(groups[0].students.map((s) => s.id)).toEqual(['a', 'b', 'c'])
   })
 })
-
-// const route = (id, stops) => ({ id, name: `${id} route`, stops })
-// const kilimani = route('kilimani', [
-//   { id: 'k1', name: 'Kirichwa Rd', position: [-1.2905, 36.7835] },
-//   { id: 'school', name: 'School', position: [-1.2768, 36.7835] },
-// ])
-// const ruaka = route('ruaka', [
-//   { id: 'r1', name: 'Ruaka market', position: [-1.2105, 36.778] },
-//   { id: 'school', name: 'School', position: [-1.28, 36.77] },
-// ])
