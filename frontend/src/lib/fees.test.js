@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  billedChildren,
   feeStatus,
   planFee,
   splitIntoInstalments,
@@ -126,5 +127,17 @@ describe('term helpers for Fee settings', () => {
     expect(termStatus(term, '2026-08-30')).toBe('upcoming')
     expect(termStatus(term, '2026-10-13')).toBe('current')
     expect(termStatus(term, '2026-10-24')).toBe('closed')
+  })
+})
+
+describe('billedChildren', () => {
+  it('leaves out children with no fee this term', () => {
+    const child = (id, status) => ({ id, fees: { status } })
+    const family = [
+      child('a', 'upcoming'),
+      child('b', 'not-billed'),
+      child('c', 'paid'),
+    ]
+    expect(billedChildren(family).map((c) => c.id)).toEqual(['a', 'c'])
   })
 })

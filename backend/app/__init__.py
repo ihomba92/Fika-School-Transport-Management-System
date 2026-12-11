@@ -47,6 +47,7 @@ def create_app(env=None):
     from app.auth import bp as auth_bp
     from app.files import bp as files_bp
     from app.fleet import bp as fleet_bp
+    from app.payments.settings import bp as fee_settings_bp
     from app.places_routes import bp as places_bp
     from app.students import bp as students_bp
     from app.trips import family  # noqa: F401  (the parent's routes, on the same blueprint)
@@ -58,6 +59,7 @@ def create_app(env=None):
     app.register_blueprint(students_bp)
     app.register_blueprint(places_bp)
     app.register_blueprint(trips_bp)
+    app.register_blueprint(fee_settings_bp)
     register_error_handlers(app)
 
     from app.cli import register_commands

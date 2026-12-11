@@ -15,6 +15,8 @@ from app.fleet.shifts import school_week
 from app.fleet.trip_times import NAIROBI, trip_for
 from app.logs import log
 from app.models import Bus, PlaceKind, Plan, Role, Route, Stage, Student, User
+from app.payments.billing import fee_book
+from app.payments.fees import fees_json
 from app.photos import photo_url
 from app.security import role_required
 from app.students import bp
@@ -39,7 +41,6 @@ from app.students.placing import (
 from app.students.routes import active_trips
 from app.students.rules import nairobi_day
 from app.students.schemas import AssignmentSchema, StudentFiltersSchema, check_runs
-from app.terms import not_billed
 from app.trips.attendance import absence_on, absences_on
 from app.trips.today import marks_on, today_json
 
@@ -92,9 +93,9 @@ def student_json(student, trips, routes, buses, on_routes, marks=None, absence=N
             "submittedOn": nairobi_day(student.applied_at),
             "decidedOn": nairobi_day(student.decided_at),
         },
-        # Module 7 fills in fees and flags (decided 6 Dec 2026).
-        "fees": not_billed(),
-        "isFlagged": False,
+        # This term's fees, and whether the grace period has passed (Module 7).
+        "fees": fees_json(fee_book(nairobi_today()).fees(student)),
+        "isFlagged": fee_book(nairobi_today()).is_flagged(student),
         # Picked up, checked at boarding, dropped off (Module 6).
         "today": today_json(student, marks or {}, absence),
     }
@@ -147,7 +148,7 @@ def list_students():
     matches = (
         db.select(Student)
         .join(User, Student.parent_id == User.id)
-        .where(*filter_conditions(filters))
+        .where(*filter_conditions(filters, nairobi_today()))
     )
     matching = db.session.scalar(db.select(func.count()).select_from(matches.subquery()))
     offset, _ = page_window(filters["page"], filters["perPage"], matching)
@@ -194,7 +195,7 @@ def list_students():
                     | ((Student.stage == Stage.NEEDS_ROUTE) & Student.joined_at.is_(None))
                 )
             ),
-            "flagged": 0,  # Module 7
+            "flagged": fee_book(nairobi_today()).totals()["flagged"],
             "plans": {plan.value: plans.get(plan, 0) for plan in Plan},
         },
         "grades": school_order(grades),

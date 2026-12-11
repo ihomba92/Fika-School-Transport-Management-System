@@ -15,6 +15,7 @@ import { useClock } from '@/hooks/use-clock'
 import { useLowData } from '@/hooks/use-low-data'
 import { useMorningTrip, useTripStatus } from '@/hooks/use-morning-trip'
 import { useServiceData } from '@/hooks/use-service-data'
+import { billedChildren } from '@/lib/fees'
 import { summarizeTrip } from '@/lib/trip-summary'
 import { getFamily, getNotifications } from '@/services/parent-service'
 
@@ -41,6 +42,7 @@ export function ParentHomePage() {
   if (home.status === 'error') return <LoadError onRetry={home.reload} />
 
   const { family, notifications } = home.data
+  const billed = billedChildren(family.children)
   const trip = lowData.isOn ? status.data : full.data
   const summary = !trip
     ? null
@@ -74,18 +76,21 @@ export function ParentHomePage() {
           Grid placement (not `order`) keeps the reading order sensible for
           screen readers on both. */}
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:grid-rows-[auto_1fr]">
-        <BalanceCard
-          className="xl:col-start-2 xl:row-start-1"
-          familyChildren={family.children}
-          totals={family.totals}
-          payAction={
-            <PayBalanceButton
-              familyChildren={family.children}
-              phone={family.parent.phone}
-              onPaid={home.reload}
-            />
-          }
-        />
+        {/* No balance until a child is on a route and billed. */}
+        {billed.length > 0 && (
+          <BalanceCard
+            className="xl:col-start-2 xl:row-start-1"
+            familyChildren={billed}
+            totals={family.totals}
+            payAction={
+              <PayBalanceButton
+                familyChildren={billed}
+                phone={family.parent.phone}
+                onPaid={home.reload}
+              />
+            }
+          />
+        )}
         <section
           aria-labelledby="children-title"
           className="flex flex-col gap-4 xl:col-start-1 xl:row-span-2 xl:row-start-1"

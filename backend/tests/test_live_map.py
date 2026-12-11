@@ -151,7 +151,7 @@ def test_the_dashboard_counts_the_buses_and_asks_about_a_missing_child(
     send(client, peter, clock, [-1.29, 36.78])
     found = call(client, office_headers, "get", "/admin/overview", 200, contract="/admin/overview")
     assert found["trip"]["id"] == "trip-junior-dropoff"
-    assert found["term"]["name"] == "Term 3"
+    assert found["term"]["name"] == "Term 1 · 2027"  # the next term, in the holiday
     stats = found["stats"]
     assert stats["busesRunning"] == 1 and stats["busCount"] == 8
     assert stats["riding"] == sum(b["riderCount"] for b in found["buses"])

@@ -9,6 +9,7 @@ import { PayBalanceButton } from '@/components/parent/pay-balance-button'
 import { ReceiptsList } from '@/components/parent/receipts-list'
 import { PLANS } from '@/config/plans'
 import { useServiceData } from '@/hooks/use-service-data'
+import { billedChildren } from '@/lib/fees'
 import { formatAmount, formatDayMonth, formatKes } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { getFamily, getPayments } from '@/services/parent-service'
@@ -27,7 +28,8 @@ export function ParentPaymentsPage() {
   if (page.status === 'error') return <LoadError onRetry={page.reload} />
 
   const { family, payments } = page.data
-  const { children, term, totals } = family
+  const { term, totals } = family
+  const children = billedChildren(family.children)
 
   return (
     <div className="flex flex-col gap-6">
@@ -56,7 +58,9 @@ export function ParentPaymentsPage() {
           <div className="h-2 overflow-hidden rounded-full bg-muted">
             <div
               className="h-full rounded-full bg-primary"
-              style={{ width: `${(totals.paid / totals.fee) * 100}%` }}
+              style={{
+                width: `${totals.fee ? (totals.paid / totals.fee) * 100 : 0}%`,
+              }}
             />
           </div>
         </SummaryCard>
