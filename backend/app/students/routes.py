@@ -12,6 +12,8 @@ from app.extensions import db
 from app.fleet.trip_times import NAIROBI, sort_trips, trip_for
 from app.logs import log
 from app.models import Bus, Place, PlaceKind, Role, Route, Stage, Student, TripTime
+from app.payments.billing import fee_book
+from app.payments.fees import fees_json
 from app.photos import photo_url, store_photo
 from app.security import role_required
 from app.students import bp
@@ -25,7 +27,7 @@ from app.students.rules import (
     same_pin,
 )
 from app.students.schemas import ChildSchema, NewChildSchema
-from app.terms import current_term, not_billed
+from app.terms import current_term
 
 parent_only = role_required(Role.PARENT)
 
@@ -79,8 +81,8 @@ def child_json(student, trips):
         # The driver shows only while the child's bus is on its way (FR-2.6);
         # live trips come with Module 6.
         "activeRun": None,
-        # Real fees come with Module 7 (decided 3 Dec 2026).
-        "fees": not_billed(),
+        # This term's fees (Module 7); not-billed before the child has a bus.
+        "fees": fees_json(fee_book(now().astimezone(NAIROBI).date()).fees(student)),
     }
     if student.stage == Stage.DECLINED:
         child["declineReason"] = student.decline_reason

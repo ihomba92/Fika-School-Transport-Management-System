@@ -7,6 +7,7 @@ import pytest
 from app import create_app
 from app.extensions import db, limiter
 from app.mail import outbox
+from app.models import add_default_terms
 
 
 @pytest.fixture(scope="session")
@@ -22,6 +23,8 @@ def app():
 
 @pytest.fixture(autouse=True)
 def clean_database(app):
+    # Every database has the terms: the migration adds them (Module 7).
+    add_default_terms()
     yield
     db.session.rollback()
     tables = ", ".join(table.name for table in db.metadata.sorted_tables)
@@ -97,12 +100,22 @@ class Clock:
 
 @pytest.fixture
 def clock(monkeypatch):
+    from app.payments import settings
     from app.students import admin_students
+    from app.students import routes as student_routes
     from app.trips import driver as driver_routes
     from app.trips import family, office, retention
 
     found = Clock()
-    for module in (driver_routes, office, admin_students, family, retention):
+    for module in (
+        driver_routes,
+        office,
+        admin_students,
+        family,
+        retention,
+        settings,
+        student_routes,
+    ):
         monkeypatch.setattr(module, "now", found)
     return found
 

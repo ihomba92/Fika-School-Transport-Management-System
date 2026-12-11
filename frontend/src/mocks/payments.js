@@ -158,11 +158,23 @@ export async function getFeeSettings() {
 // date earlier can make many families overdue at once.
 export async function previewTermChange(termId, values) {
   await simulateNetwork(200)
-  const term = store.terms.find((t) => t.id === termId)
+  const term = openTerm(termId)
   const changed = { ...term, ...values }
   const overdue = (t) =>
     store.students.filter((s) => studentFees(s, t).status === 'overdue').length
   return { overdueNow: overdue(term), overdueAfter: overdue(changed) }
+}
+
+// A term that exists and hasn't closed, as the server checks (Module 7).
+function openTerm(termId) {
+  const term = store.terms.find((t) => t.id === termId)
+  if (!term) throw new AdminServiceError('We could not find that term.')
+  if (termStatus(term, toDateKey(sampleNow())) === 'closed') {
+    throw new AdminServiceError(
+      `${term.name} has closed, so it can't be changed.`,
+    )
+  }
+  return term
 }
 
 // Saves one term. `values` come from the term form (termSchema), with the
@@ -171,8 +183,7 @@ export async function previewTermChange(termId, values) {
 // were.
 export async function saveTerm(termId, values) {
   await simulateNetwork()
-  const term = store.terms.find((t) => t.id === termId)
-  if (!term) throw new AdminServiceError('We could not find that term.')
+  const term = openTerm(termId)
   const overlapping = store.terms.find(
     (other) =>
       other.id !== termId &&

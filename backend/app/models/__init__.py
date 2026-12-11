@@ -12,6 +12,7 @@ from .students import (
     Stage,
     Student,
 )
+from .terms import DEFAULT_TERMS, Term, add_default_terms, current_term, overlapping_term
 from .tokens import EmailToken, RefreshToken
 from .trips import (
     Absence,
@@ -31,6 +32,11 @@ from .trips import (
 from .user import Role, User
 
 __all__ = [
+    "DEFAULT_TERMS",
+    "Term",
+    "add_default_terms",
+    "current_term",
+    "overlapping_term",
     "AbsentAt",
     "Absence",
     "Mark",

@@ -1,44 +1,18 @@
-"""School terms and their fees (FR-6). Until Module 7 gives the office its
-Fee settings screen, the terms are the front end's src/data/fee-settings.js
-(decided 3 Dec 2026). Dates are Nairobi dates; money is whole shillings."""
+"""The current term for the screens (FR-6). Terms are kept in the `terms`
+table since Module 7 (decided 11 Dec 2026); this module turns the current
+one into the contract's Term."""
 
-from datetime import date
-
-TERMS = [
-    {
-        "id": "2026-1",
-        "name": "Term 1",
-        "opens": "2026-01-05",
-        "closes": "2026-04-02",
-        "fee": 15000,
-        "dueDates": ["2026-01-01", "2026-02-01", "2026-03-01"],
-    },
-    {
-        "id": "2026-2",
-        "name": "Term 2",
-        "opens": "2026-04-27",
-        "closes": "2026-07-31",
-        "fee": 15000,
-        "dueDates": ["2026-05-01", "2026-06-01", "2026-07-01"],
-    },
-    {
-        "id": "2026-3",
-        "name": "Term 3",
-        "opens": "2026-08-31",
-        "closes": "2026-10-23",
-        "fee": 15000,
-        "dueDates": ["2026-09-01", "2026-10-01"],
-    },
-]
+from app.models import current_term as current_term_row
+from app.payments.fees import NOT_BILLED, term_json
 
 
 def current_term(today):
-    """The term that has opened most recently by `today` (the last one stays
-    current through the holiday after it); the first term before any opens."""
-    opened = [t for t in TERMS if date.fromisoformat(t["opens"]) <= today]
-    return opened[-1] if opened else TERMS[0]
+    """The term open today; in a holiday, the next to open; after the last
+    term, the last one. None only when there are no terms."""
+    term = current_term_row(today)
+    return term_json(term) if term else None
 
 
 def not_billed():
-    """A child's fees until Module 7 bills them (decided 3 Dec 2026)."""
-    return {"status": "not-billed", "fee": 0, "paid": 0, "balance": 0}
+    """A child who isn't billed this term."""
+    return dict(NOT_BILLED)

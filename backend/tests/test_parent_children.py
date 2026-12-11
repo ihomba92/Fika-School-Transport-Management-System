@@ -117,10 +117,11 @@ def test_the_home_page_has_the_family_term_and_children(client, parent):
     family = response.get_json()
 
     assert family["parent"]["name"] == "Jane Mwangi"
-    assert family["term"]["id"] == "2026-3"  # the holiday after Term 3
+    assert family["term"]["id"] == "2027-1"  # in the holiday, the next term (11 Dec 2026)
     assert family["today"] == "2026-12-03"
     assert [c["name"] for c in family["children"]] == ["Wanjiku Mwangi", "Baraka Mwangi"]
-    assert family["totals"] == {"fee": 0, "paid": 0, "balance": 0}
+    # Wanjiku both ways and Baraka one way, for Term 1 · 2027 (Module 7).
+    assert family["totals"] == {"fee": 22500, "paid": 0, "balance": 22500}
     assert family["unreadCount"] == 0
 
     wanjiku = family["children"][0]
@@ -130,7 +131,8 @@ def test_the_home_page_has_the_family_term_and_children(client, parent):
     assert wanjiku["morningBus"]["number"] == "Bus 03"
     assert wanjiku["pickup"]["stopId"] == "s8"
     assert wanjiku["activeRun"] is None
-    assert wanjiku["fees"] == {"status": "not-billed", "fee": 0, "paid": 0, "balance": 0}
+    assert wanjiku["fees"]["status"] == "upcoming"
+    assert wanjiku["fees"]["dueDate"] == "2027-01-01"
 
     baraka = family["children"][1]  # Grade 1, morning only
     assert baraka["pickupTrip"] == {"name": "Junior pickup", "time": "08:00"}

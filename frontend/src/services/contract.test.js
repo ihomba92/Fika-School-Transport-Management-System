@@ -171,7 +171,8 @@ describe('admin', () => {
     expectShape(await payments.listTermPayments(), '/admin/payments')
     const settings = await payments.getFeeSettings()
     expectShape(settings, '/admin/fee-settings')
-    const term = settings.terms[0]
+    // A closed term can't be changed (Module 7), so preview one still open.
+    const term = settings.terms.find((t) => t.status !== 'closed')
     expectShape(
       await payments.previewTermChange(term.id, term),
       '/admin/terms/{termId}/preview',

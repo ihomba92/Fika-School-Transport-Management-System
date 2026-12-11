@@ -9,7 +9,7 @@ thousand children still answers quickly.
 
 import re
 
-from sqlalchemy import String, case, cast, func, literal, or_
+from sqlalchemy import String, case, cast, func, or_
 
 from app.fleet.trip_times import trip_for
 from app.models import GRADES, Plan, Stage, Student, User
@@ -49,7 +49,7 @@ def search_condition(search):
     return or_(*(_squashed(c).like(pattern, escape="\\") for c in columns))
 
 
-def filter_conditions(filters):
+def filter_conditions(filters, today=None):
     """Every filter that isn't `all`, as conditions to AND together.
     Expects the values checked already (Step 4's schema)."""
     # Students: accepted and placed at least once (Part 4). An accepted child
@@ -69,9 +69,14 @@ def filter_conditions(filters):
         # On that route for the morning, the evening or both.
         conditions.append((Student.morning_route_id == route) | (Student.evening_route_id == route))
     if filters.get("fees", ALL) != ALL:
-        # Until Module 7 every student is not-billed: no one is paid,
-        # upcoming or overdue yet (decided 6 Dec 2026).
-        conditions.append(literal(False))
+        # Fees are worked out from the term, not stored, so the billed
+        # students with that status are found first (Module 7).
+        from app.clock import now
+        from app.payments.billing import fee_book
+        from app.payments.fees import NAIROBI
+
+        day = today or now().astimezone(NAIROBI).date()
+        conditions.append(Student.id.in_(fee_book(day).ids_with_status(filters["fees"])))
     return conditions
 
 

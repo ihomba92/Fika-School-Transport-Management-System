@@ -93,7 +93,15 @@ def test_a_student_names_their_route_bus_and_trips(client, office):
     assert wanjiku["morningBus"]["number"] == "Bus 03"
     assert wanjiku["morningTrip"]["id"] == "trip-senior-pickup"
     assert wanjiku["eveningTrip"]["id"] == "trip-senior-dropoff"
-    assert wanjiku["fees"]["status"] == "not-billed"
+    # Billed for Term 1 · 2027 from Module 7: the first third is due 1 Jan.
+    assert wanjiku["fees"] == {
+        "status": "upcoming",
+        "fee": 15000,
+        "paid": 0,
+        "balance": 15000,
+        "amountDue": 5000,
+        "dueDate": "2027-01-01",
+    }
     assert wanjiku["isFlagged"] is False
 
 

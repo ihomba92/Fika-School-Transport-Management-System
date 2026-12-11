@@ -22,6 +22,7 @@ from app.models import (
     User,
     latest_position,
 )
+from app.payments.billing import fee_book
 from app.security import role_required
 from app.students.buses import on_route_riders
 from app.students.routes import active_trips
@@ -212,7 +213,7 @@ def missing_at_boarding(day):
     ).all()
 
 
-def attention_items(day, buses):
+def attention_items(day, buses, fees=None):
     """What the office should look at now, most urgent first."""
     items = []
     for absence in missing_at_boarding(day):
@@ -246,6 +247,16 @@ def attention_items(day, buses):
                 "action": {"label": f"Call {driver['name']}", "href": f"tel:{driver['phone']}"}
                 if driver
                 else None,
+            }
+        )
+    if fees and fees["flagged"]:
+        items.append(
+            {
+                "kind": "fees",
+                "title": f"{plural(fees['flagged'], 'account')} past the grace period",
+                "detail": f"KES {fees['flaggedBalance']:,} is overdue. Removing a student "
+                "from a bus needs your confirmation.",
+                "action": {"label": "Review accounts", "to": "/admin/students?fees=overdue"},
             }
         )
     applications = count_at(Stage.APPLIED)
@@ -290,7 +301,7 @@ def count_waiting_again():
 @bp.get("/admin/overview")
 @admin_only
 def get_admin_overview():
-    """Everything the dashboard needs. Fees and flags come with Module 7."""
+    """Everything the dashboard needs."""
     at = now()
     day = at.astimezone(NAIROBI).date()
     trip, buses = shift_on_now(at)
@@ -300,6 +311,7 @@ def get_admin_overview():
         if evening
         else sum(b["riderCount"] if b["status"] == "arrived" else b["onBoard"] for b in buses)
     )
+    fees = fee_book(day).totals()
     return {
         "now": iso(at),
         "term": current_term(day),
@@ -311,11 +323,11 @@ def get_admin_overview():
             "busesArrived": sum(1 for b in buses if b["status"] == "arrived"),
             "riding": sum(b["riderCount"] for b in buses),
             "done": done,
-            "feesCollected": 0,
-            "feesExpected": 0,
-            "flagged": 0,
+            "feesCollected": fees["collected"],
+            "feesExpected": fees["expected"],
+            "flagged": fees["flagged"],
             "applications": count_at(Stage.APPLIED),
             "needsRoute": count_at(Stage.NEEDS_ROUTE),
         },
-        "attention": attention_items(day, buses),
+        "attention": attention_items(day, buses, fees),
     }

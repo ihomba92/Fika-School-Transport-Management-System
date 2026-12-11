@@ -17,6 +17,12 @@ export function dueDatesFor(dueDates, joinedOn) {
   return dueDates.map((date) => (date < firstDay ? firstDay : date))
 }
 
+// Children with a fee this term. A child who isn't on a route yet is
+// `not-billed` (decided 11 Dec 2026): parents' screens show no fee for them.
+export function billedChildren(children) {
+  return children.filter((child) => child.fees.status !== 'not-billed')
+}
+
 // The fee a child pays this term: the full fee both ways, half for one way.
 export function planFee(termFee, plan) {
   return termFee * PLANS[plan].feeShare

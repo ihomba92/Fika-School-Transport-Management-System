@@ -645,7 +645,12 @@ paths:
       tags: [Parent]
       operationId: getCurrentTerm
       summary: The current term and its fee
-      description: For showing each plan's price in the child form (one-way plans pay half).
+      description: |
+        For showing each plan's price in the child form (one-way plans pay
+        half). The current term is the one open today; in a holiday, the
+        next one to open, so families can pay before it starts (Term 1 is
+        due on 1 January); after the last term in the database, the last
+        one. The same term is used for every fee and payment.
       responses:
         '200':
           description: The term.
@@ -1888,6 +1893,11 @@ paths:
       tags: [Admin · Payments]
       operationId: getFeeSettings
       summary: The school year's terms, and the rules for every term
+      description: |
+        The terms of the current term's year, oldest first (decided 11 Dec
+        2026: terms are kept in the database; the seed adds 2026 and 2027).
+        `status` is `termStatus` in `lib/fees.js`: `current` from opening
+        day to closing day, `upcoming` before, `closed` after.
       responses:
         '200':
           description: The settings.
@@ -1921,7 +1931,12 @@ paths:
       tags: [Admin · Payments]
       operationId: previewTermChange
       summary: How many students would be overdue after a change
-      description: Shown before saving, because a higher fee or an earlier due date can make many families overdue at once. Saves nothing.
+      description: |
+        Shown before saving, because a higher fee or an earlier due date
+        can make many families overdue at once. Counts the students billed
+        this term who are overdue today, now and with the new values. A
+        term that isn't the current one has nobody overdue yet, so both are
+        0. Saves nothing; checks the form as `saveTerm` does.
       requestBody:
         required: true
         content:
@@ -1939,6 +1954,10 @@ paths:
                   overdueNow: { type: integer }
                   overdueAfter: { type: integer }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`TERM_CLOSED`: "Term 3 · 2026 has closed, so it can''t be changed."'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '422': { $ref: '#/components/responses/Validation' }
 
   /admin/terms/{termId}:
     parameters: [ { $ref: '#/components/parameters/TermId' } ]
@@ -1946,7 +1965,12 @@ paths:
       tags: [Admin · Payments]
       operationId: saveTerm
       summary: Change a term's dates, fee and due dates
-      description: Terms can't overlap. Every balance is worked out again; payments stay as they were.
+      description: |
+        Terms can't overlap, and a closed term can't be changed. The form
+        is checked as in `lib/validation/term-schema.js`: closing after
+        opening, due dates in order, none after closing, the first no more
+        than 31 days before opening. Every balance is worked out again;
+        payments stay as they were.
       requestBody:
         required: true
         content:
@@ -1962,7 +1986,9 @@ paths:
           description: '"We could not find that term."'
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         '409':
-          description: '`TERMS_OVERLAP`: "These dates overlap Term 2 (27 Apr – 31 Jul)."'
+          description: |
+            `TERMS_OVERLAP`: "These dates overlap Term 2 · 2027 (26 Apr – 30 Jul)."
+            `TERM_CLOSED`: "Term 3 · 2026 has closed, so it can't be changed."
           content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
         '422': { $ref: '#/components/responses/Validation' }
 
@@ -2190,9 +2216,12 @@ components:
     Term:
       type: object
       required: [id, name, opens, closes, fee, dueDates]
+      description: |
+        A school term (FR-6), kept in the database. `id` is the year and
+        the term's number (`2027-1`). Dates are Nairobi dates.
       properties:
-        id: { type: string }
-        name: { type: string, examples: [Term 3 · 2026] }
+        id: { type: string, examples: ['2027-1'] }
+        name: { type: string, examples: [Term 1 · 2027] }
         opens: { $ref: '#/components/schemas/DateKey' }
         closes: { $ref: '#/components/schemas/DateKey' }
         fee: { allOf: [ { $ref: '#/components/schemas/Money' } ], description: The both-ways fee for the term. }
@@ -2396,10 +2425,19 @@ components:
       type: object
       required: [status, fee, paid, balance]
       description: |
-        This term's fees for one child (`lib/fees.js`). `upcoming` and
-        `overdue` add the instalment due (`amountDue`, `dueDate`);
-        `overdue` adds `graceEndsOn` (due date + 3 days). Children who
-        aren't on a route yet are `not-billed` (admin views only).
+        The current term's fees for one child (`lib/fees.js`). `upcoming`
+        and `overdue` add the instalment due (`amountDue`, `dueDate`);
+        `overdue` adds `graceEndsOn` (due date + 3 days).
+
+        Who is billed (decided 11 Dec 2026): a child on a route, a child
+        taken off for unpaid fees (they still owe), and a child who has
+        paid something this term. Everyone else is `not-billed`, with 0s;
+        parents' screens show no fee line for them.
+
+        - `fee`: the term's fee, half for a one-way plan.
+        - `paid`: the child's `paid` M-Pesa payments in this term.
+        - Due dates: the term's, except that any before `joinedOn` + 7
+          days move to that day (`dueDatesFor`).
       properties:
         status: { type: string, enum: [paid, upcoming, overdue, not-billed] }
         fee: { $ref: '#/components/schemas/Money' }
