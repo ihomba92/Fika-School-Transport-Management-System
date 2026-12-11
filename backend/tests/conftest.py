@@ -99,10 +99,10 @@ class Clock:
 def clock(monkeypatch):
     from app.students import admin_students
     from app.trips import driver as driver_routes
-    from app.trips import office
+    from app.trips import family, office, retention
 
     found = Clock()
-    for module in (driver_routes, office, admin_students):
+    for module in (driver_routes, office, admin_students, family, retention):
         monkeypatch.setattr(module, "now", found)
     return found
 

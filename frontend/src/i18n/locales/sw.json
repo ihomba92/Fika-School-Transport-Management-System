@@ -500,5 +500,12 @@
   "This is a pickup: mark picked up or absent.": "Hii ni safari ya kuchukua: weka Amechukuliwa au Hayupo.",
   "This is a drop-off: mark dropped off.": "Hii ni safari ya kushusha: weka Ameshushwa.",
   "Choose picked up, dropped off or absent.": "Chagua Amechukuliwa, Ameshushwa au Hayupo.",
-  "Choose boarded or missing.": "Chagua Amepanda au Hayupo hapa."
+  "Choose boarded or missing.": "Chagua Amepanda au Hayupo hapa.",
+  "It reached {{stop}} at about {{time}}.": "Ilifika {{stop}} karibu saa {{time}}.",
+  "{{bus}} · on the way home": "{{bus}} · njiani kurudi nyumbani",
+  "The bus reaches <stop>{{stop}}</stop> in about {{minutes}}, with {{riders}} on board.": "Basi linafika <stop>{{stop}}</stop> baada ya takriban {{minutes}}, {{riders}} wakiwa ndani.",
+  "{{bus}} · dropped off": "{{bus}} · ameshushwa",
+  "{{riders}} got off at {{stop}} at about {{time}}.": "{{riders}} alishuka {{stop}} karibu saa {{time}}.",
+  "Leaves school": "Linaondoka shuleni",
+  "At your stop about {{time}}": "Kituoni kwako karibu saa {{time}}"
 }

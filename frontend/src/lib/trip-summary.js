@@ -5,16 +5,43 @@ export function stopStreet(stop) {
   return stop.name.split(' · ').at(-1)
 }
 
-// What a parent wants to know about the morning trip, in one object.
-//   phase  'not-started' | 'coming' (to your stop) | 'to-school' | 'at-school'
-export function summarizeTrip({ stops, progress, yourStopId }, now) {
+// The phases while the bus carries the children: the driver shows then
+// (FR-2.6), and the bus is drawn on the map.
+export const CARRYING_PHASES = ['coming', 'to-school', 'going-home']
+export const isCarrying = (phase) => CARRYING_PHASES.includes(phase)
+
+// What a parent wants to know about the trip, in one object. The same rules
+// as the server's app/trips/parents.py.
+//   pickup    'not-started' | 'coming' (to your stop) | 'to-school' | 'at-school'
+//   drop-off  'not-started' (still at school) | 'going-home' | 'home'
+// A drop-off (kind 'evening', decided 10 Dec 2026) starts at the school.
+export function summarizeTrip(
+  { kind = 'morning', stops, progress, yourStopId },
+  now,
+) {
   const yourIndex = stops.findIndex((stop) => stop.id === yourStopId)
   const yourStop = stops[yourIndex]
-  const school = stops.at(-1)
+  const school = kind === 'evening' ? stops[0] : stops.at(-1)
   const base = { yourStop, school, firstStop: stops[0] }
 
   if (progress.status === 'not-started') {
     return { ...base, phase: 'not-started' }
+  }
+  if (kind === 'evening') {
+    if (
+      progress.status === 'finished' ||
+      progress.lastPassedIndex >= yourIndex
+    ) {
+      return { ...base, phase: 'home' }
+    }
+    return {
+      ...base,
+      phase: 'going-home',
+      minutesAway: minutesUntil(yourStop.arrivesAt, now),
+      stopsAway: yourIndex - progress.lastPassedIndex,
+      lastPassed: stops[progress.lastPassedIndex],
+      nextStop: stops[progress.lastPassedIndex + 1],
+    }
   }
   if (progress.status === 'finished') {
     return { ...base, phase: 'at-school' }

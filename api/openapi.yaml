@@ -658,20 +658,22 @@ paths:
     get:
       tags: [Parent]
       operationId: getMorningTrip
-      summary: The pickup carrying this family's children, with the bus on the map
+      summary: The trip carrying this family's children, with the bus on the map
       description: |
-        The pickup that is on the way, else the next one today, else the
-        first. Polled every 10 seconds on the Track page. `progress` comes
-        from the driver's phone: the latest GPS position, and the last
-        stop whose students are all marked. The driver is included only
-        while the bus is on the way.
+        The pickup or drop-off carrying this family's children (decided 10
+        Dec 2026): the one on the way, else the next one today, else the
+        last one today. Polled every 10 seconds on the Track page.
+        `progress` comes from the driver's phone: the latest GPS position,
+        and the last stop whose students are all marked. The driver is
+        included only while the bus is on the way. A child absent for the
+        day isn't counted on the drop-off.
       responses:
         '200':
           description: The trip.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ParentTrip' }
-        '204': { description: 'No pickup today for this family (no shift, or no child with a bus).' }
+        '204': { description: 'No trip today for this family (no shift, or no child with a route).' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
   /parent/trip/status:
@@ -688,7 +690,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TripStatus' }
-        '204': { description: No pickup today. }
+        '204': { description: No trip today. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
   /parent/payments:
@@ -2531,7 +2533,7 @@ components:
             arrivesAt: { type: string, format: date-time, description: Today's planned arrival at this stop. }
     ParentTrip:
       type: object
-      required: [trip, bus, stops, yourStopId, riders, school, progress, updatedAt]
+      required: [trip, kind, bus, stops, yourStopId, riders, school, progress, updatedAt]
       properties:
         trip:
           type: object
@@ -2540,9 +2542,15 @@ components:
             id: { type: string }
             name: { type: string }
             time: { $ref: '#/components/schemas/Clock' }
+        kind:
+          $ref: '#/components/schemas/Run'
+          description: |
+            `morning`: stops in pickup order, the school last; `yourStopId`
+            is where the children get on. `evening`: the school first, then
+            the drop-offs; `yourStopId` is where they get off.
         bus: { $ref: '#/components/schemas/BusWithDriver' }
         stops: { type: array, items: { $ref: '#/components/schemas/TimedStop' } }
-        yourStopId: { type: string, description: This family's stop on the trip. }
+        yourStopId: { type: string, description: "This family's stop on the trip: where they get on (pickup) or off (drop-off)." }
         riders:
           type: array
           items: { type: string }
@@ -2570,7 +2578,7 @@ components:
         arrivesAt: { type: string, format: date-time }
     TripStatus:
       type: object
-      required: [trip, bus, riders, summary, updatedAt]
+      required: [trip, kind, bus, riders, summary, updatedAt]
       properties:
         trip:
           type: object
@@ -2579,6 +2587,7 @@ components:
             id: { type: string }
             name: { type: string }
             time: { $ref: '#/components/schemas/Clock' }
+        kind: { $ref: '#/components/schemas/Run' }
         bus:
           type: object
           required: [number, plate, driver]
@@ -2586,7 +2595,7 @@ components:
             number: { type: string }
             plate: { type: string }
             driver:
-              description: Only while the bus carries the children (`coming` or `to-school`).
+              description: Only while the bus is on the way (`coming`, `to-school` or `going-home`).
               oneOf:
                 - type: object
                   required: [name, phone]
@@ -2599,7 +2608,14 @@ components:
           type: object
           required: [phase, minutesAway, stopsAway]
           properties:
-            phase: { type: string, enum: [not-started, coming, to-school, at-school] }
+            phase:
+              type: string
+              enum: [not-started, coming, to-school, at-school, going-home, home]
+              description: |
+                Pickup: `not-started`, `coming` (to your stop), `to-school`,
+                `at-school`. Drop-off: `not-started` (still at school),
+                `going-home` (on the way to your stop), `home` (dropped off).
+                Rules: `lib/trip-summary.js`.
             minutesAway: { type: [integer, 'null'] }
             stopsAway: { type: [integer, 'null'] }
             yourStop: { $ref: '#/components/schemas/StopTime' }

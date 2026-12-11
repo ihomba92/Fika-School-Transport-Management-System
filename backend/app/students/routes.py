@@ -287,16 +287,3 @@ def get_notifications():
 @parent_only
 def mark_notifications_read():
     return "", 204
-
-
-@bp.get("/parent/trip")
-@parent_only
-def get_trip():
-    """Live trips come with Module 6; until then, "no pickup today"."""
-    return "", 204
-
-
-@bp.get("/parent/trip/status")
-@parent_only
-def get_trip_status():
-    return "", 204

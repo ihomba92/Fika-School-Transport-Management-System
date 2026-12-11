@@ -40,7 +40,7 @@ from app.students.routes import active_trips
 from app.students.rules import nairobi_day
 from app.students.schemas import AssignmentSchema, StudentFiltersSchema, check_runs
 from app.terms import not_billed
-from app.trips.attendance import absence_json, absence_on, absences_on
+from app.trips.attendance import absence_on, absences_on
 from app.trips.today import marks_on, today_json
 
 admin_only = role_required(Role.ADMIN)
@@ -210,6 +210,9 @@ def list_students():
 def get_student(student_id):
     """One student, with every route and bus they could be put on, and this
     week's shifts so the page can warn when a bus isn't usually on a route."""
+    # Imported here: Trips builds on Students, not the other way round.
+    from app.trips.office import student_today
+
     student = db.session.get(Student, student_id)
     if student is None:
         raise ApiError(404, "NOT_FOUND", NOT_FOUND)
@@ -225,7 +228,6 @@ def get_student(student_id):
     )
     week = school_week(today)
     ordered_buses = all_buses()
-    runs = student.plan.runs
     return {
         "student": student_json(
             student,
@@ -236,16 +238,8 @@ def get_student(student_id):
             marks_on(today, [student.id]).get(student.id, {}),
             absence_on(today, student.id),
         ),
-        "today": {
-            "date": today.isoformat(),
-            # Today's absence (Module 6, Part 1); the ride comes in Part 2.
-            "absence": absence_json(absence_on(today, student.id)),
-            "ride": None,
-            "trips": {
-                run: trip_for(trips, run, student.grade) if run in runs else None
-                for run in ("morning", "evening")
-            },
-        },
+        # Today's absence and where they are on the trip on now (Module 6).
+        "today": student_today(student, today, trips),
         "routeOptions": [
             {"id": r.id, "name": r.name}
             for r in sorted(routes.values(), key=lambda r: r.name.lower())

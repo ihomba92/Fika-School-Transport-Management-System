@@ -1,7 +1,7 @@
 import { formatTime } from '@/lib/format'
 import { stopStreet } from '@/lib/trip-summary'
 
-// Words about the morning trip, shared by Home, Track the bus and the
+// Words about the trip (pickup or drop-off), shared by Home, Track the bus and the
 // low-data view. Each takes `t` (react-i18next), so they speak the
 // parent's language; the tests pass the English one.
 
@@ -29,11 +29,14 @@ export function tripTitle(summary, t) {
     case 'not-started':
       return t('Not started yet')
     case 'coming':
+    case 'going-home':
       return summary.stopsAway === 1
         ? t('Next stop is yours')
         : t('{{count}} stops from your stop', { count: summary.stopsAway })
     case 'to-school':
       return t('On the way to school')
+    case 'home':
+      return t('Dropped off')
     default:
       return t('At school')
   }
@@ -48,7 +51,8 @@ export function tripDetail(summary, t) {
         stop: summary.firstStop.name,
         time: formatTime(summary.firstStop.arrivesAt),
       })
-    case 'coming': {
+    case 'coming':
+    case 'going-home': {
       const passed = t('Passed {{stop}} at {{time}}.', {
         stop: stopStreet(summary.lastPassed),
         time: formatTime(summary.lastPassed.arrivesAt),
@@ -70,6 +74,11 @@ export function tripDetail(summary, t) {
       return t('It reaches {{school}} at about {{time}}.', {
         school: summary.school.name,
         time: formatTime(summary.school.arrivesAt),
+      })
+    case 'home':
+      return t('It reached {{stop}} at about {{time}}.', {
+        stop: yourStopName(summary),
+        time: atStop,
       })
     default:
       return t('It arrived at {{time}}.', {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Card } from '@/components/common/card'
 import { formatTime } from '@/lib/format'
+import { isCarrying } from '@/lib/trip-summary'
 import { LiveBadge } from './live-badge'
 import { tripDetail, tripTitle } from './trip-text'
 
@@ -25,9 +26,7 @@ export function TripPreview({ trip, summary, now }) {
           <TripMap
             trip={trip}
             // FR-4.4: the bus shows only while it is carrying the children.
-            showBus={
-              summary.phase === 'coming' || summary.phase === 'to-school'
-            }
+            showBus={isCarrying(summary.phase)}
             yourStopLabel={t('Your stop · {{time}}', {
               time: formatTime(summary.yourStop.arrivesAt),
             })}
