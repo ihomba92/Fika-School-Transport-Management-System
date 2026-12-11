@@ -295,6 +295,16 @@ def register_commands(app):
         click.echo(f"Added {seed_sample_week()} shift rows for this school week.")
         click.echo(f"Added {seed_sample_students()} sample students.")
 
+    @app.cli.command("prune")
+    @click.option("--days", default=90, show_default=True, help="Keep positions this many days.")
+    def prune(days):
+        """Delete bus positions older than 90 days (decided 10 Dec 2026). Run
+        it nightly; trips, marks and absences are kept for the reports."""
+        from app.trips.retention import prune_positions
+
+        removed = prune_positions(days)
+        click.echo(f"Deleted {removed} positions older than {days} days.")
+
     @app.cli.command("roads")
     @click.option(
         "--all", "every", is_flag=True, help="Ask again even for routes that have a road."

@@ -9,7 +9,19 @@ from app.extensions import db
 from app.fleet.routes import driver_json as fleet_driver_json
 from app.fleet.shifts import plural
 from app.fleet.trip_times import NAIROBI, current_trip, trip_for
-from app.models import Absence, AbsentAt, Bus, Role, Shift, Stage, Student, User, latest_position
+from app.models import (
+    Absence,
+    AbsentAt,
+    Bus,
+    MarkStep,
+    PlaceKind,
+    Role,
+    Shift,
+    Stage,
+    Student,
+    User,
+    latest_position,
+)
 from app.security import role_required
 from app.students.buses import on_route_riders
 from app.students.routes import active_trips
@@ -18,23 +30,71 @@ from app.terms import current_term
 from app.trips import attendance
 from app.trips.driver import TripView, bp, record_of, today
 from app.trips.live import bus_status, delay_minutes, delayed, last_passed_index, upcoming
+from app.trips.parents import ride_kind
 from app.trips.rules import iso
 
 admin_only = role_required(Role.ADMIN)
 
 
 def student_today(student, day, trips=None):
-    """The contract's StudentToday. Where the child is on a running trip
-    (`ride`) comes with the live views in Part 2."""
+    """The contract's StudentToday: today's absence, and where the child is
+    on the trip on now (`ride`, Part 3)."""
     trips = trips if trips is not None else active_trips()
+    absence = attendance.absence_on(day, student.id)
     return {
         "date": day.isoformat(),
-        "absence": attendance.absence_json(attendance.absence_on(day, student.id)),
-        "ride": None,
+        "absence": attendance.absence_json(absence),
+        "ride": None if absence is not None and absence.is_absent else ride_of(student, trips),
         "trips": {
             run: trip_for(trips, run, student.grade) if run in student.plan.runs else None
             for run in ("morning", "evening")
         },
+    }
+
+
+def child_trip_row(student, run, trip, day):
+    """The shift row that carries a child on a run today: their route, the
+    stretch of their stop, and the trip time of their grade. None without."""
+    from app.students.buses import stretch_of
+
+    route_id = getattr(student, f"{run}_route_id")
+    if trip is None or route_id is None or run not in student.plan.runs:
+        return None
+    return db.session.scalar(
+        db.select(Shift).where(
+            Shift.date == day,
+            Shift.trip_id == trip["id"],
+            Shift.route_id == route_id,
+            Shift.stretch == stretch_of(student, run),
+        )
+    )
+
+
+def ride_of(student, trips):
+    """Where the child is, if their trip is the one on now."""
+    at = now()
+    day = at.astimezone(NAIROBI).date()
+    on_now = current_trip(trips, at)
+    if on_now is None:
+        return None
+    run = on_now["run"]
+    if trip_for(trips, run, student.grade) != on_now:
+        return None
+    row = child_trip_row(student, run, on_now, day)
+    if row is None:
+        return None
+    view = TripView(row, {t["id"]: t for t in trips}, on_route_riders(),
+                    record_of(day, row.trip_id, row.bus_id))  # fmt: skip
+    live, stops = live_bus(view, at, with_stops=True)
+    place = student.place(PlaceKind.PICKUP if run == "morning" else PlaceKind.DROPOFF)
+    stop = next((s for s in stops if place and s["id"] == place.stop_id), None)
+    mark = view.record.mark_of(student.id, MarkStep.STOP) if view.record else None
+    return {
+        "kind": ride_kind(run, live["status"], mark.mark.value if mark else None),
+        "trip": live["trip"],
+        "bus": {"id": view.bus.id, "number": view.bus.number},
+        "stop": {"id": stop["id"], "name": stop["name"]} if stop else None,
+        "dueAt": stop["arrivesAt"] if stop else None,
     }
 
 
@@ -60,8 +120,10 @@ def mark_present(student_id):
 RUNNING = ("on-time", "late", "signal-lost")
 
 
-def live_bus(view, now_):
-    """One bus on the shift on now, as the contract's LiveBus."""
+def live_bus(view, now_, with_stops=False):
+    """One bus on the shift on now, as the contract's LiveBus. With
+    `with_stops`, also its stops in full (position, time), as late as the
+    bus: (live bus, stops)."""
     record = view.record
     started = record.started_at if record else None
     ended = record.ended_at if record else None
@@ -107,7 +169,7 @@ def live_bus(view, now_):
         found["arrivedAt"] = iso(ended)
     if last is not None:
         found["lastSeenAt"] = iso(last.recorded_at)
-    return found
+    return (found, stops) if with_stops else found
 
 
 def shift_on_now(now_):

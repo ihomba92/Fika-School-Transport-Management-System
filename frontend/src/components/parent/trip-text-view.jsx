@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Card } from '@/components/common/card'
 import { useLowData } from '@/hooks/use-low-data'
 import { formatPhone, formatTime } from '@/lib/format'
+import { isCarrying as carrying } from '@/lib/trip-summary'
 import { minutes, namesList, tripDetail, tripTitle } from './trip-text'
 
 // Low-data mode: where the bus is, in words, from a few hundred bytes
@@ -13,7 +14,8 @@ export function TripTextView({ status, now, onRefresh, isCompact = false }) {
   const { isAutomatic, setMode } = useLowData()
   const { trip, bus, riders, summary } = status
   const secondsAgo = Math.max(0, Math.round((now - status.updatedAt) / 1000))
-  const isCarrying = summary.phase === 'coming' || summary.phase === 'to-school'
+  const isCarrying = carrying(summary.phase)
+  const isComing = summary.phase === 'coming' || summary.phase === 'going-home'
 
   return (
     <Card className="flex flex-col gap-5 p-5 sm:p-6">
@@ -34,14 +36,14 @@ export function TripTextView({ status, now, onRefresh, isCompact = false }) {
 
       <div role="status" className="flex flex-col gap-2">
         <h2 className="font-heading text-3xl font-extrabold tracking-tight">
-          {summary.phase === 'coming'
+          {isComing
             ? t('{{bus}}: {{title}}', {
                 bus: bus.number,
                 title: tripTitle(summary, t),
               })
             : tripTitle(summary, t)}
         </h2>
-        {summary.phase === 'coming' && (
+        {isComing && (
           <p className="text-xl font-semibold">
             {t('About {{minutes}} to your stop', {
               minutes: minutes(summary.minutesAway, t),
@@ -57,7 +59,9 @@ export function TripTextView({ status, now, onRefresh, isCompact = false }) {
           value={formatTime(summary.yourStop.arrivesAt)}
         />
         <Tile
-          label={t('At school')}
+          label={
+            status.kind === 'evening' ? t('Leaves school') : t('At school')
+          }
           value={formatTime(summary.school.arrivesAt)}
         />
       </dl>

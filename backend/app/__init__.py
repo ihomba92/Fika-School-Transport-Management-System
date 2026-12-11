@@ -49,6 +49,7 @@ def create_app(env=None):
     from app.fleet import bp as fleet_bp
     from app.places_routes import bp as places_bp
     from app.students import bp as students_bp
+    from app.trips import family  # noqa: F401  (the parent's routes, on the same blueprint)
     from app.trips.office import bp as trips_bp  # driver.py's routes too
 
     app.register_blueprint(auth_bp)

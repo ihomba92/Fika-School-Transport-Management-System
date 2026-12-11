@@ -17,7 +17,11 @@ import {
   useTripStatus,
 } from '@/hooks/use-morning-trip'
 import { formatTime } from '@/lib/format'
-import { summarizeTrip, tripTimeline } from '@/lib/trip-summary'
+import {
+  isCarrying as carrying,
+  summarizeTrip,
+  tripTimeline,
+} from '@/lib/trip-summary'
 import { cn } from '@/lib/utils'
 
 // The map code (Leaflet) loads only when the map is shown, so low-data mode
@@ -51,7 +55,7 @@ export function ParentTrackPage() {
   }
 
   const summary = lowData.isOn ? trip.summary : summarizeTrip(trip, now)
-  const isCarrying = summary.phase === 'coming' || summary.phase === 'to-school'
+  const isCarrying = carrying(summary.phase)
   const secondsAgo = Math.max(0, Math.round((now - trip.updatedAt) / 1000))
 
   const header = (
@@ -107,7 +111,7 @@ export function ParentTrackPage() {
               trip={trip}
               showBus={isCarrying}
               busDetail={
-                summary.phase === 'coming'
+                summary.phase === 'coming' || summary.phase === 'going-home'
                   ? t('{{minutes}} to you', {
                       minutes: minutes(summary.minutesAway, t),
                     })
@@ -148,6 +152,16 @@ function EtaChip({ summary }) {
       }),
     ],
     'at-school': [t('At school'), t('Tracking resumes for the evening trip')],
+    'going-home': [
+      t('{{minutes}} away', { minutes: minutes(summary.minutesAway, t) }),
+      t('{{count}} stops before yours', { count: summary.stopsAway }),
+    ],
+    home: [
+      t('Dropped off'),
+      t('At your stop about {{time}}', {
+        time: formatTime(summary.yourStop.arrivesAt),
+      }),
+    ],
   }[summary.phase]
 
   return (
@@ -184,7 +198,7 @@ function TripPanel({ trip, summary }) {
           </h2>
         </div>
         {/* The driver shows only while the bus is on the route. */}
-        {(summary.phase === 'coming' || summary.phase === 'to-school') && (
+        {carrying(summary.phase) && (
           <DriverCard
             driver={trip.bus.driver}
             bus={trip.bus}
@@ -197,7 +211,12 @@ function TripPanel({ trip, summary }) {
             label={t('At your stop')}
             time={summary.yourStop.arrivesAt}
           />
-          <EtaTile label={t('At school')} time={summary.school.arrivesAt} />
+          <EtaTile
+            label={
+              trip.kind === 'evening' ? t('Leaves school') : t('At school')
+            }
+            time={summary.school.arrivesAt}
+          />
         </div>
       </div>
 

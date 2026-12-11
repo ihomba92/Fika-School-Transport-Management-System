@@ -2,6 +2,7 @@ import { Map as MapIcon } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { formatTime, greeting } from '@/lib/format'
+import { isCarrying } from '@/lib/trip-summary'
 import { DriverCard } from './driver-card'
 import { minutes, namesList, yourStopName } from './trip-text'
 
@@ -21,7 +22,7 @@ export function TripHero({ parentName, trip, summary, now }) {
   }
 
   const { eyebrow, message, eta } = heroContent(trip, summary, t)
-  const isOnRoute = summary.phase === 'coming' || summary.phase === 'to-school'
+  const isOnRoute = isCarrying(summary.phase)
 
   return (
     <HeroFrame eyebrow={eyebrow} title={hello} eta={eta}>
@@ -91,6 +92,37 @@ function heroContent(trip, summary, t) {
         },
       }
     }
+    case 'going-home':
+      return {
+        eyebrow: t('{{bus}} · on the way home', { bus }),
+        message: (
+          <Trans
+            t={t}
+            i18nKey="The bus reaches <stop>{{stop}}</stop> in about {{minutes}}, with {{riders}} on board."
+            values={{
+              stop: stopName,
+              minutes: minutes(summary.minutesAway, t),
+              riders,
+            }}
+            components={{ stop }}
+          />
+        ),
+        eta: {
+          label: t('ETA at your stop'),
+          time: atStop,
+          detail: t('{{count}} stops away', { count: summary.stopsAway }),
+        },
+      }
+    case 'home':
+      return {
+        eyebrow: t('{{bus}} · dropped off', { bus }),
+        message: t('{{riders}} got off at {{stop}} at about {{time}}.', {
+          riders,
+          stop: stopName,
+          time: atStop,
+        }),
+        eta: null,
+      }
     case 'to-school':
       return {
         eyebrow: t('{{bus}} · on the way to school', { bus }),

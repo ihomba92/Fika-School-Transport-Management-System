@@ -15,7 +15,7 @@ import { busShift, runStops } from '@/lib/shifts'
 import { RUNS, tripFor } from '@/lib/trip-times'
 import { SAMPLE_TRIP_TIMES } from '@/data/trip-times'
 import { tripProgress, withArrivalTimes } from '@/lib/trip'
-import { summarizeTrip } from '@/lib/trip-summary'
+import { isCarrying, summarizeTrip } from '@/lib/trip-summary'
 import { store as adminStore } from './admin-store'
 import { simulateNetwork } from './mock-network'
 
@@ -172,6 +172,9 @@ export async function getMorningTrip() {
 
   return {
     trip: shift.trip,
+    // The mock's sample morning only has pickups running; the real API
+    // also follows the drop-off (decided 10 Dec 2026).
+    kind: 'morning',
     bus: shift.bus,
     stops,
     yourStopId: child.pickup.stopId,
@@ -190,15 +193,16 @@ export async function getTripStatus() {
   const trip = await getMorningTrip()
   if (!trip) return null
   const summary = summarizeTrip(trip, trip.updatedAt)
-  const isCarrying = summary.phase === 'coming' || summary.phase === 'to-school'
+  const carrying = isCarrying(summary.phase)
   const stop = (s) => s && { name: s.name, arrivesAt: s.arrivesAt }
   return {
     trip: trip.trip,
+    kind: trip.kind,
     // The driver only while the bus carries the children (FR-2.6).
     bus: {
       number: trip.bus.number,
       plate: trip.bus.plate,
-      driver: isCarrying
+      driver: carrying
         ? { name: trip.bus.driver.name, phone: trip.bus.driver.phone }
         : null,
     },
