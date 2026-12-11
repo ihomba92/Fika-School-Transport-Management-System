@@ -989,8 +989,12 @@ paths:
       summary: The bus's GPS position, every 10–15 seconds during a trip
       description: |
         Stored against the running trip and shared only with the parents
-        of children on it and with the office. Kept 90 days. A position
-        sent with no trip running is ignored (`204`), never stored.
+        of children on it and with the office. Kept 90 days (`pipenv run
+        prune`, Part 3). These are answered `204` and not stored (decided
+        10 Dec 2026): no trip running; less than 5 seconds after the last
+        one kept; recorded more than 2 minutes ahead of the server's clock
+        or more than 10 minutes behind it (a phone catching up after a dead
+        spot sends only the latest).
       requestBody:
         required: true
         content:
@@ -999,12 +1003,15 @@ paths:
               type: object
               required: [position, recordedAt]
               properties:
-                position: { $ref: '#/components/schemas/Position' }
-                accuracy: { type: number, description: 'Metres, from the phone.' }
+                position:
+                  $ref: '#/components/schemas/Position'
+                  description: Latitude −90 to 90, longitude −180 to 180.
+                accuracy: { type: number, minimum: 0, description: 'Metres, from the phone.' }
                 recordedAt: { type: string, format: date-time }
       responses:
-        '204': { description: Received. }
+        '204': { description: Received, or ignored as above. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/Validation' }
 
   /driver/profile:
     get:
@@ -2742,7 +2749,7 @@ components:
       type: object
       required: [shiftId, trip, stops, bus, route, school, riderCount, onBoard, upcoming, isRunning, position, nextStop, stopsPassed, stopCount, delayMinutes, status]
       properties:
-        shiftId: { type: string }
+        shiftId: { type: string, description: "The shift row's id, as `DriverTrip.id`." }
         trip:
           type: object
           required: [id, name, run, time]
@@ -2753,7 +2760,9 @@ components:
             time: { $ref: '#/components/schemas/Clock' }
         stops:
           type: array
-          description: Every stop with its expected arrival, including the delay.
+          description: |
+            The trip's stops (only those its children use, then the school),
+            each with its map time on the trip time plus `delayMinutes`.
           items:
             type: object
             required: [id, name, arrivesAt]
@@ -2765,7 +2774,9 @@ components:
         route:
           type: array
           items: { $ref: '#/components/schemas/Position' }
-          description: The line drawn on the map.
+          description: |
+            The road the bus takes (the route's stored line, Modules 4 and
+            5); straight lines between the stops until it is known.
         school: { $ref: '#/components/schemas/TimedStop' }
         riderCount: { type: integer }
         onBoard: { type: integer }
@@ -2780,15 +2791,32 @@ components:
                 properties:
                   riders: { type: array, items: { type: string } }
         isRunning: { type: boolean }
-        position: { $ref: '#/components/schemas/Position' }
+        position:
+          $ref: '#/components/schemas/Position'
+          description: The last position the phone sent; the trip's first stop before one arrives.
         nextStop:
           oneOf: [ { $ref: '#/components/schemas/TimedStop' }, { type: 'null' } ]
         stopsPassed: { type: integer }
         stopCount: { type: integer }
-        delayMinutes: { type: integer }
-        status: { type: string, enum: [not-started, on-time, late, signal-lost, arrived] }
+        delayMinutes:
+          type: integer
+          minimum: 0
+          description: |
+            How far behind its map times the bus is (decided 10 Dec 2026).
+            A stop is passed when the driver marks its last child; the delay
+            is how much later than its map time the last passed stop was
+            passed. Before any stop: how late it started, or, not started,
+            how far past the trip time it is now. Never negative: an early
+            bus waits.
+        status:
+          type: string
+          enum: [not-started, on-time, late, signal-lost, arrived]
+          description: |
+            `late` from 5 minutes behind; `signal-lost` when running with no
+            position for 2 minutes (counted from the start until the first
+            one); `arrived` once the trip has ended (`lib/bus-status.js`).
         arrivedAt: { type: string, format: date-time, description: When `arrived`. }
-        lastSeenAt: { type: string, format: date-time, description: The last position received; always sent while running. }
+        lastSeenAt: { type: string, format: date-time, description: The last position received, once one has been. }
     LiveBuses:
       type: object
       required: [buses, trip, updatedAt]

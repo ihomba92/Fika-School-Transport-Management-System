@@ -1,9 +1,10 @@
-"""What the driver's phone sends (Module 6, Part 1): a mark at a child's
-stop, a mark at the boarding check, and a new phone number. Positions come
-in Part 2."""
+"""What the driver's phone sends (Module 6): a mark at a child's stop, a
+mark at the boarding check, a new phone number (Part 1), and the bus's
+position (Part 2)."""
 
 from marshmallow import ValidationError, fields, validate
 
+from app.fleet.schemas import Position
 from app.validation import KenyanPhone, StrictSchema
 
 STOP_MARKS = ("picked-up", "dropped-off", "absent")
@@ -51,3 +52,43 @@ def check_mark_for_kind(kind, mark):
     """Refuses a mark the trip's kind never takes, as a field error."""
     if mark not in MARKS_OF_KIND[kind]:
         raise ValidationError({"mark": [WRONG_MARK[kind]]})
+
+
+# ── Positions (Part 2) ────────────────────────────────────────────────────
+
+MAX_ACCURACY = 100_000  # metres: anything beyond is a broken reading
+
+
+class GpsPosition(Position):
+    """[latitude, longitude] from the phone: on the globe, or refused."""
+
+    default_error_messages = {
+        "required": "Send the position as [latitude, longitude].",
+        "null": "Send the position as [latitude, longitude].",
+    }
+
+
+class PositionSchema(StrictSchema):
+    """POST /driver/positions. Whether a good position is kept (a trip
+    running, 5 s apart, within the clock window) is live.keep_position's
+    call, not a refusal: the phone never stops for it."""
+
+    position = GpsPosition(required=True)
+    accuracy = fields.Float(
+        load_default=None,
+        allow_none=True,
+        allow_nan=False,
+        validate=validate.Range(min=0, max=MAX_ACCURACY, error="Send the accuracy in metres."),
+        error_messages={"invalid": "Send the accuracy in metres."},
+    )
+    # Only a time with its zone: a phone's local time without one could be
+    # read three hours out.
+    recordedAt = fields.AwareDateTime(
+        required=True,
+        error_messages={
+            "required": "Send when the position was taken.",
+            "null": "Send when the position was taken.",
+            "invalid": "Send when the position was taken, with its time zone.",
+            "invalid_awareness": "Send when the position was taken, with its time zone.",
+        },
+    )

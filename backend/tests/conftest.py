@@ -1,5 +1,7 @@
 """Test set-up: a real PostgreSQL database (fika_test), emptied before each test."""
 
+from datetime import datetime
+
 import pytest
 
 from app import create_app
@@ -74,3 +76,55 @@ def log_in(client, email="parent@example.com", password="Fika2026!"):
 
 def bearer(token):
     return {"Authorization": f"Bearer {token}"}
+
+
+# ── Live trips (Module 6): Peter Otieno's Wednesday ──────────────────────
+
+
+class Clock:
+    """A clock the tests move: Wednesday 2 Dec 2026, from 06:00."""
+
+    def __init__(self):
+        self.at = datetime.fromisoformat("2026-12-02T06:00:00+03:00")
+
+    def __call__(self):
+        return self.at
+
+    def set(self, clock):
+        hour, minute = map(int, clock.split(":"))
+        self.at = self.at.replace(hour=hour, minute=minute)
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    from app.students import admin_students
+    from app.trips import driver as driver_routes
+    from app.trips import office
+
+    found = Clock()
+    for module in (driver_routes, office, admin_students):
+        monkeypatch.setattr(module, "now", found)
+    return found
+
+
+@pytest.fixture
+def peter(client, accounts, trip_times, clock):
+    """The sample school with this week's Schedule, signed in as Peter
+    Otieno, who drives Bus 03 on the Kilimani route."""
+    from app.cli import (
+        seed_sample_fleet,
+        seed_sample_routes,
+        seed_sample_students,
+        seed_sample_week,
+    )
+
+    seed_sample_fleet()
+    seed_sample_routes()
+    seed_sample_students()
+    seed_sample_week(clock.at.date())
+    return bearer(log_in(client, "driver@example.com"))
+
+
+@pytest.fixture
+def office_headers(client, peter):
+    return bearer(log_in(client, "admin@example.com"))

@@ -7,12 +7,8 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from app.cli import seed_sample_fleet, seed_sample_routes, seed_sample_students, seed_sample_week
 from app.extensions import db
 from app.models import Absence, Shift, Trip, TripMark, User
-from app.students import admin_students
-from app.trips import driver as driver_routes
-from app.trips import office
 from conftest import bearer, log_in
 from contract import assert_matches_contract
 
@@ -20,41 +16,6 @@ API = "/api/v1"
 SENIOR_AM = "2026-12-02-trip-senior-pickup-bus-03"
 JUNIOR_AM = "2026-12-02-trip-junior-pickup-bus-03"
 JUNIOR_PM = "2026-12-02-trip-junior-dropoff-bus-03"
-
-
-class Clock:
-    def __init__(self):
-        self.at = datetime.fromisoformat("2026-12-02T06:00:00+03:00")
-
-    def __call__(self):
-        return self.at
-
-    def set(self, clock):
-        hour, minute = map(int, clock.split(":"))
-        self.at = self.at.replace(hour=hour, minute=minute)
-
-
-@pytest.fixture
-def clock(monkeypatch):
-    found = Clock()
-    monkeypatch.setattr(driver_routes, "now", found)
-    monkeypatch.setattr(office, "now", found)
-    monkeypatch.setattr(admin_students, "now", found)
-    return found
-
-
-@pytest.fixture
-def peter(client, accounts, trip_times, clock):
-    seed_sample_fleet()
-    seed_sample_routes()
-    seed_sample_students()
-    seed_sample_week(clock.at.date())
-    return bearer(log_in(client, "driver@example.com"))
-
-
-@pytest.fixture
-def office_headers(client, peter):
-    return bearer(log_in(client, "admin@example.com"))
 
 
 def call(client, headers, method, path, status, body=None, contract=None):

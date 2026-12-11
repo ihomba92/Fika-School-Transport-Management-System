@@ -18,7 +18,9 @@ from app.models import (
     Trip,
     TripMark,
     TripOver,
+    TripPosition,
     TripRunning,
+    latest_position,
     start_trip,
     trip_key,
 )
@@ -151,3 +153,37 @@ def test_an_absence_lasts_the_day_until_the_office_clears_it(app, school, accoun
     with pytest.raises(IntegrityError):
         db.session.commit()
     db.session.rollback()
+
+
+# ── Positions (Part 2) ────────────────────────────────────────────────────
+
+
+def test_a_trip_keeps_its_positions_and_knows_the_last(app, school):
+    row, _ = driven_rows()
+    trip = started(row)
+    assert latest_position(trip.id) is None
+    for minutes, lat in ((0, -1.29), (1, -1.30), (2, -1.31)):
+        db.session.add(TripPosition(trip_id=trip.id, latitude=lat, longitude=36.78, accuracy=8,
+                                    recorded_at=SIX + timedelta(minutes=minutes)))  # fmt: skip
+    db.session.commit()
+    last = latest_position(trip.id)
+    assert last.position == [-1.31, 36.78] and last.received_at is not None
+
+
+def test_a_position_off_the_globe_is_refused(app, school):
+    row, _ = driven_rows()
+    trip = started(row)
+    db.session.add(TripPosition(trip_id=trip.id, latitude=91, longitude=36.78, recorded_at=SIX))
+    with pytest.raises(IntegrityError):
+        db.session.commit()
+    db.session.rollback()
+
+
+def test_positions_go_with_their_trip(app, school):
+    row, _ = driven_rows()
+    trip = started(row)
+    db.session.add(TripPosition(trip_id=trip.id, latitude=-1.29, longitude=36.78, recorded_at=SIX))
+    db.session.commit()
+    db.session.delete(trip)
+    db.session.commit()
+    assert db.session.scalars(db.select(TripPosition)).all() == []

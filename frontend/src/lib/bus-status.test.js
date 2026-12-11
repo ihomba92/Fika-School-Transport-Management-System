@@ -21,9 +21,12 @@ describe('busLiveStatus', () => {
     expect(status.stopCount).toBe(2)
   })
 
-  it('is late after 3 minutes behind plan, and the bus is further back', () => {
+  it('is late from 5 minutes behind plan, and the bus is further back', () => {
     const status = busLiveStatus({ stops, delayMinutes: 5, now: at('06:10') })
     expect(status.status).toBe('late')
+    expect(
+      busLiveStatus({ stops, delayMinutes: 4, now: at('06:10') }).status,
+    ).toBe('on-time')
     expect(status.position).toEqual([0, 5])
     expect(status.nextStop.arrivesAt).toEqual(at('06:15'))
   })
