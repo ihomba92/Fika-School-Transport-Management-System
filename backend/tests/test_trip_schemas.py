@@ -6,6 +6,7 @@ from marshmallow import ValidationError
 from app.trips.schemas import (
     BoardingMarkSchema,
     DriverPhoneSchema,
+    PositionSchema,
     StopMarkSchema,
     check_mark_for_kind,
 )
@@ -55,3 +56,43 @@ def test_a_driver_changes_only_their_phone():
     assert DriverPhoneSchema().load({"phone": "712345678", "name": "X"}) == {
         "phone": "+254712345678"
     }
+
+
+# ── Positions (Part 2) ────────────────────────────────────────────────────
+
+
+def test_a_position_from_the_phone():
+    found = PositionSchema().load(
+        {"position": [-1.2921, 36.7853], "accuracy": 8.5, "recordedAt": "2026-12-02T06:01:15+03:00"}
+    )
+    assert found["position"] == [-1.2921, 36.7853] and found["accuracy"] == 8.5
+    assert found["recordedAt"].isoformat() == "2026-12-02T06:01:15+03:00"
+    # The accuracy is optional; a UTC time is fine.
+    found = PositionSchema().load(
+        {"position": [-1.29, 36.78], "recordedAt": "2026-12-02T03:01:15Z"}
+    )
+    assert found["accuracy"] is None
+
+
+@pytest.mark.parametrize(
+    ("body", "field", "message"),
+    [
+        ({"recordedAt": "2026-12-02T06:01:15+03:00"}, "position",
+         "Send the position as [latitude, longitude]."),
+        ({"position": [91, 36.78], "recordedAt": "2026-12-02T06:01:15+03:00"}, "position",
+         "Send the position as [latitude, longitude]."),
+        ({"position": [-1.29], "recordedAt": "2026-12-02T06:01:15+03:00"}, "position",
+         "Send the position as [latitude, longitude]."),
+        ({"position": [-1.29, 36.78]}, "recordedAt", "Send when the position was taken."),
+        ({"position": [-1.29, 36.78], "recordedAt": "2026-12-02T06:01:15"}, "recordedAt",
+         "Send when the position was taken, with its time zone."),
+        ({"position": [-1.29, 36.78], "recordedAt": "soon"}, "recordedAt",
+         "Send when the position was taken, with its time zone."),
+        ({"position": [-1.29, 36.78], "recordedAt": "2026-12-02T06:01:15Z", "accuracy": -3},
+         "accuracy", "Send the accuracy in metres."),
+        ({"position": [-1.29, 36.78], "recordedAt": "2026-12-02T06:01:15Z", "accuracy": "far"},
+         "accuracy", "Send the accuracy in metres."),
+    ],
+)  # fmt: skip
+def test_a_broken_position_is_refused(body, field, message):
+    assert problems(PositionSchema, body) == {field: message}

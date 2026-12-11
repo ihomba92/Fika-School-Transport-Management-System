@@ -12,13 +12,16 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     Date,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Index,
     UniqueConstraint,
+    func,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -204,6 +207,44 @@ class Absence(db.Model):
         self.cleared_at = self.cleared_by = None
 
 
+class TripPosition(db.Model):
+    """Where the bus was during a trip, as the driver's phone sent it every
+    10-15 seconds (Module 6, Part 2). Kept 90 days (Part 3 prunes them).
+    Only the office and the parents of children on that trip see them."""
+
+    __tablename__ = "trip_positions"
+    __table_args__ = (
+        Index("ix_trip_positions_trip_recorded", "trip_id", "recorded_at"),
+        CheckConstraint("latitude BETWEEN -90 AND 90", name="latitude_on_earth"),
+        CheckConstraint("longitude BETWEEN -180 AND 180", name="longitude_on_earth"),
+        CheckConstraint("accuracy IS NULL OR accuracy >= 0", name="accuracy_not_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    trip_id: Mapped[int] = mapped_column(ForeignKey("trips.id", ondelete="CASCADE"))
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    accuracy: Mapped[float | None] = mapped_column(Float)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    @property
+    def position(self):
+        return [self.latitude, self.longitude]
+
+
+def latest_position(trip_id):
+    """The trip's last position, or None before the first."""
+    return db.session.scalar(
+        db.select(TripPosition)
+        .where(TripPosition.trip_id == trip_id)
+        .order_by(TripPosition.recorded_at.desc())
+        .limit(1)
+    )
+
+
 def trip_for_row(row):
     """A Trip for a shift row (fleet.Shift), not started yet: what the row
     says now. Start copies it again, so the record says what really ran."""
@@ -240,7 +281,9 @@ __all__ = [
     "Trip",
     "TripMark",
     "TripOver",
+    "TripPosition",
     "TripRunning",
+    "latest_position",
     "start_trip",
     "trip_for_row",
     "trip_key",

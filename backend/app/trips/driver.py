@@ -22,7 +22,9 @@ from app.models import (
     Shift,
     Student,
     Trip,
+    TripPosition,
     TripRunning,
+    latest_position,
     start_trip,
     trip_for_row,
     trip_key,
@@ -32,6 +34,7 @@ from app.security import role_required
 from app.students.buses import on_route_riders
 from app.students.routes import active_trips
 from app.trips import attendance
+from app.trips.live import keep_position
 from app.trips.rules import (
     absent_reason,
     at_nairobi,
@@ -48,6 +51,7 @@ from app.trips.rules import (
 from app.trips.schemas import (
     BoardingMarkSchema,
     DriverPhoneSchema,
+    PositionSchema,
     StopMarkSchema,
     check_mark_for_kind,
 )
@@ -145,8 +149,12 @@ class TripView:
             (rider_json(s, self.route_id) for s in students),
             key=lambda r: (r["name"].lower(), r["id"]),
         )
-        stops = trip_stops(self.route.to_dict(), self.trip_time, riders, self.stretch)
+        self.route_dict = self.route.to_dict()
+        stops = trip_stops(self.route_dict, self.trip_time, riders, self.stretch)
         started_at = record.started_at if record else None
+        # On the trip time (the office's delay is measured against these),
+        # and forward from Start (the driver drives by these).
+        self.planned = timed_stops(stops, self.day)
         self.stops = timed_stops(stops, self.day, started_at)
 
     def marks(self, step):
@@ -263,12 +271,13 @@ def get_active_trip():
         return "", 204
     _, view = view_of(running.key)
     trip = view.to_dict()
+    last = latest_position(running.id)
     first = trip["stops"][0]["position"] if trip["stops"] else None
     return {
         **trip,
         "officePhone": current_app.config["OFFICE_PHONE"],
-        # The phone's positions come in Part 2; until then, the first stop.
-        "busPosition": first,
+        # The phone's last position; the first stop until one arrives.
+        "busPosition": last.position if last else first,
         "updatedAt": iso(now()),
     }
 
@@ -429,6 +438,35 @@ def delete_boarding(trip_id, rider_id):
     record.set_mark(rider_id, MarkStep.BOARDING, None, now())
     attendance.unmark_absent(view.day, rider_id, attendance.BOARDING, record)
     db.session.commit()
+    return "", 204
+
+
+# ── Positions (Part 2) ────────────────────────────────────────────────────
+
+
+@bp.post("/driver/positions")
+@driver_only
+def send_position():
+    """Stored against the running trip, or answered 204 and dropped: no
+    trip running, too soon after the last one kept, or out of the clock
+    window (live.keep_position). The phone never has to stop for it."""
+    body = PositionSchema().load(request.get_json(silent=True) or {})
+    running = running_trip(current_user.id)
+    if running is None:
+        return "", 204
+    last = latest_position(running.id)
+    if keep_position(body["recordedAt"], last.recorded_at if last else None, now()):
+        latitude, longitude = body["position"]
+        db.session.add(
+            TripPosition(
+                trip_id=running.id,
+                latitude=latitude,
+                longitude=longitude,
+                accuracy=body["accuracy"],
+                recorded_at=body["recordedAt"],
+            )
+        )
+        db.session.commit()
     return "", 204
 
 

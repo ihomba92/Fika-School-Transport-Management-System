@@ -1,15 +1,16 @@
 import { tripProgress } from './trip'
 
-// Minutes behind plan before a bus counts as late.
-export const LATE_AFTER_MINUTES = 3
+// Minutes behind plan before a bus counts as late: 5, as the contract and
+// the server say (decided 10 Dec 2026).
+export const LATE_AFTER_MINUTES = 5
 
 // How a bus is doing right now, for the admin's live map (FR-5.4, NFR).
 //   stops          the trip's stops with planned `arrivesAt` times
 //   delayMinutes   how far behind plan it is running
 //   signalLostAt   when the last GPS position arrived, if it has stopped
 // Returns status: 'not-started' | 'on-time' | 'late' | 'signal-lost' | 'arrived'
-// With the back end, the server sends the real position and delay instead;
-// the status rules stay the same.
+// With the back end, the server sends the real position, delay and status
+// (app/trips/live.py); the rules are the same.
 export function busLiveStatus({
   stops,
   delayMinutes = 0,

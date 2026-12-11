@@ -195,7 +195,7 @@ export const MORNING_CONDITIONS = {
   'bus-03': { delayMinutes: 0 },
   'bus-04': { delayMinutes: 0 },
   'bus-05': { delayMinutes: 0, signalLostAt: '06:50' },
-  'bus-06': { delayMinutes: 4 },
+  'bus-06': { delayMinutes: 6 },
   'bus-07': { delayMinutes: 0 },
 }
 
